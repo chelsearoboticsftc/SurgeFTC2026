@@ -3,6 +3,8 @@ package org.firstinspires.ftc.teamcode.Subsystems;
 import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorSimple;
 
+import org.firstinspires.ftc.teamcode.utils.LookupTable;
+
 public class shooterConstants {
     //Add subsystem constants here.  Use this to avoid magic numbers
     public static final int SHOOTER_MOTOR_THRESHOLD = 5;
@@ -21,4 +23,5 @@ public class shooterConstants {
     public static final int SHOOTER_MOTOR_A_POSITION = 500;
     public static final int SHOOTER_MOTOR_B_POSITION = 1000;
     public static double SHOOTER_MOTOR_POSITION_P = 5.0;
+    public static final int SHOOTER_VELOCITY_CONSTANT = 1360;
 }

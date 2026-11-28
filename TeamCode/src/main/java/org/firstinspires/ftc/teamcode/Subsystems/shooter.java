@@ -28,7 +28,9 @@ public class shooter {
                 shooterConstants.SHOOTER_MOTOR_VELOCITY_D,
                 shooterConstants.SHOOTER_MOTOR_VELOCITY_F);
     }
-
+    public void SetShooterVelocity() {
+        SetShooterVelocity(shooterConstants.SHOOTER_VELOCITY_CONSTANT);
+    }
     public void SetShooterVelocity(double velocity) {
         targetVelocity = velocity;
         shooterMotor.setVelocity(velocity);

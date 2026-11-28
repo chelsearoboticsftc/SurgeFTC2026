@@ -11,6 +11,7 @@ import org.firstinspires.ftc.teamcode.Subsystems.Limelight;
 import org.firstinspires.ftc.teamcode.Subsystems.Turret;
 import org.firstinspires.ftc.teamcode.Subsystems.TurretConstants;
 import org.firstinspires.ftc.teamcode.Subsystems.shooter;
+import org.firstinspires.ftc.teamcode.Subsystems.shooterConstants;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import com.pedropathing.drivetrain.DrivePowers;
 import com.pedropathing.follower.ManualDrive;
@@ -66,7 +67,7 @@ public class BlueTeleOpFieldCentric extends OpMode {
         }
 
         //Index and gate controls
-        if (gamepad2.left_trigger > 0) {
+        if (gamepad2.left_trigger > 0 && shooter.getVelocity() >= shooterConstants.SHOOTER_VELOCITY_CONSTANT) {
             shooter.gateSetPower(1);
             intake.setIndexPower(1);
             intake.setMotorPower(1);
@@ -89,7 +90,7 @@ public class BlueTeleOpFieldCentric extends OpMode {
 
         //Shooter controls
         if (gamepad2.right_trigger > 0){
-            shooter.SetShooterVelocity(1360);
+            shooter.SetShooterVelocity();
         }
         else if (gamepad2.a) {
             shooter.SetShooterVelocity(-900);
