@@ -23,25 +23,20 @@ public class shooterTable {
 
     // Distance to goal, inches. Must be strictly increasing, no duplicates.
     private static final double[] DISTANCE_IN = {
-            30,
-            45,
-            60,
-            75,
-            90,
-            105,
-            120
+            33,
+            40,
+            46,
+            49
     };
 
     // Flywheel target at each distance (ticks/sec or RPM, whatever your
     // shooter code uses). PLACEHOLDER values.
     private static final double[] FLYWHEEL_VELOCITY = {
-            1000,
-            1100,
-            1200,
             1300,
-            1400,
-            1500,
-            1600
+            1340,
+            1480,
+            1520
+
     };
 
     // Shots are only allowed between these distances (inches).

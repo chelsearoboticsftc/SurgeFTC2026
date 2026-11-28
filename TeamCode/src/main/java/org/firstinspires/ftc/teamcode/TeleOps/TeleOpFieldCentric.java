@@ -12,6 +12,7 @@ import org.firstinspires.ftc.teamcode.Subsystems.ShootIndicator;
 import org.firstinspires.ftc.teamcode.Subsystems.Turret;
 import org.firstinspires.ftc.teamcode.Subsystems.TurretConstants;
 import org.firstinspires.ftc.teamcode.Subsystems.shooter;
+import org.firstinspires.ftc.teamcode.Subsystems.shooterTable;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import com.pedropathing.drivetrain.DrivePowers;
 import com.pedropathing.follower.ManualDrive;
@@ -25,6 +26,7 @@ public class TeleOpFieldCentric extends OpMode {
     private Turret turret;
     private ShootIndicator indicator;
     private boolean intakeToggleVar = true;
+    private shooterTable.Setpoint s;
 
     private Follower follower;
     @Override
@@ -90,15 +92,7 @@ public class TeleOpFieldCentric extends OpMode {
         }
 
         //Shooter controls
-        if (gamepad2.right_trigger > 0){
-            shooter.SetShooterVelocity(1500);
-        }
-        else if (gamepad2.a) {
-            shooter.SetShooterVelocity(-900);
-        }
-        else {
-            shooter.SetShooterVelocity(0);
-        }
+
         if(gamepad1.backWasPressed()){
             intake.intakeToggle();
         }
@@ -131,8 +125,17 @@ public class TeleOpFieldCentric extends OpMode {
         follower.manual(powers);
         follower.update();
         Pose robotPose = follower.pose();
-//        ShooterTable.Setpoint s = ShooterTable.forCurrentGoal(turret, robot, alliance);
+       s = shooterTable.forCurrentGoal(turret, robotPose, TurretConstants.Alliance.RED);
 //        shooter.setVelocity(s.flywheelVelocity);
+        if (gamepad2.right_trigger > 0){
+            shooter.SetShooterVelocity(s.flywheelVelocity);;
+        }
+        else if (gamepad2.a) {
+            shooter.SetShooterVelocity(-900);
+        }
+        else {
+            shooter.SetShooterVelocity(0);
+        }
         turret.aimAtGoal(
                 robotPose,
 
