@@ -11,7 +11,7 @@ import java.util.List;
 public class BlueFarFourBallUp extends BaseAuto {
     @Override
     protected Pose startPos() {
-        return pose(85.75, 134.75, 90);
+        return pose(85.75, 132.75, 90);
     }
 
     @Override
