@@ -8,6 +8,7 @@ import org.firstinspires.ftc.teamcode.OpModeStorage;
 import org.firstinspires.ftc.teamcode.Subsystems.Flower;
 import org.firstinspires.ftc.teamcode.Subsystems.Intake;
 import org.firstinspires.ftc.teamcode.Subsystems.Limelight;
+import org.firstinspires.ftc.teamcode.Subsystems.ShootIndicator;
 import org.firstinspires.ftc.teamcode.Subsystems.Turret;
 import org.firstinspires.ftc.teamcode.Subsystems.TurretConstants;
 import org.firstinspires.ftc.teamcode.Subsystems.shooter;
@@ -22,6 +23,7 @@ public class TeleOpFieldCentric extends OpMode {
     private Limelight limelight;
     private Flower flower;
     private Turret turret;
+    private ShootIndicator indicator;
     private boolean intakeToggleVar = true;
 
     private Follower follower;
@@ -39,6 +41,7 @@ public class TeleOpFieldCentric extends OpMode {
         limelight = new Limelight(hardwareMap, telemetry);
         flower = new Flower(hardwareMap);
         turret = new Turret(hardwareMap);
+        indicator = new ShootIndicator(hardwareMap);
     }
     @Override
     public void loop() {
@@ -141,6 +144,7 @@ public class TeleOpFieldCentric extends OpMode {
 
                 TurretConstants.Alliance.RED
         );// returns a Pose object
+        indicator.update(s, turret);
         telemetry.addData("Robot X", robotPose.x());
         telemetry.addData("Robot Y", robotPose.y());
         telemetry.addData("Robot Heading", Math.toDegrees(robotPose.heading()));
