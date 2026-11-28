@@ -128,6 +128,8 @@ public class TeleOpFieldCentric extends OpMode {
         follower.manual(powers);
         follower.update();
         Pose robotPose = follower.pose();
+//        ShooterTable.Setpoint s = ShooterTable.forCurrentGoal(turret, robot, alliance);
+//        shooter.setVelocity(s.flywheelVelocity);
         turret.aimAtGoal(
                 robotPose,
 
