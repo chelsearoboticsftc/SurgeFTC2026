@@ -1,5 +1,6 @@
 package org.firstinspires.ftc.teamcode.Subsystems;
 
+import com.qualcomm.robotcore.hardware.DcMotor;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
@@ -16,7 +17,7 @@ public class shooter {
 
         this.shooterMotor = hardwareMap.get(DcMotorEx.class, "shooterMotor");
         this.gate = hardwareMap.get(DcMotorEx.class,"gateMotor");
-
+        gate.setZeroPowerBehavior(DcMotor.ZeroPowerBehavior.BRAKE);
         shooterMotor.setZeroPowerBehavior(shooterConstants.SHOOTER_MOTOR_ZERO_POWER_BEHAVIOR);
 
         shooterMotor.setDirection(shooterConstants.SHOOTER_MOTOR_DIRECTION);
