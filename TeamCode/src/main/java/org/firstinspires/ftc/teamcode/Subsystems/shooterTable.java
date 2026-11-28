@@ -44,10 +44,14 @@ public class shooterTable {
             1600
     };
 
+    // Shots are only allowed between these distances (inches).
+    // Defaults to the ends of the table; raise MIN if the shooter can't
+    // make close shots, or lower MAX if long shots are unreliable.
+    public static final double MIN_SHOOT_DISTANCE_IN = DISTANCE_IN[0];
+    public static final double MAX_SHOOT_DISTANCE_IN = DISTANCE_IN[DISTANCE_IN.length - 1];
 
     private static final LookupTable VELOCITY_TABLE =
             LookupTable.fromArrays(DISTANCE_IN, FLYWHEEL_VELOCITY);
-
 
     // =====================================
     // OUTPUT
@@ -56,11 +60,12 @@ public class shooterTable {
     public static final class Setpoint {
         public final double distanceIn;
         public final double flywheelVelocity;
+        public final boolean inRange; // within MIN/MAX shoot distance
 
-
-        public Setpoint(double distanceIn, double flywheelVelocity) {
+        public Setpoint(double distanceIn, double flywheelVelocity, boolean inRange) {
             this.distanceIn = distanceIn;
             this.flywheelVelocity = flywheelVelocity;
+            this.inRange = inRange;
         }
     }
 
@@ -72,7 +77,8 @@ public class shooterTable {
     public static Setpoint forDistance(double distanceIn) {
         return new Setpoint(
                 distanceIn,
-                VELOCITY_TABLE.interpolate(distanceIn)
+                VELOCITY_TABLE.interpolate(distanceIn),
+                inShootingRange(distanceIn)
         );
     }
 
@@ -89,9 +95,9 @@ public class shooterTable {
         return forDistance(distance);
     }
 
-    /** True if the distance is inside the range you actually tuned. */
-    public static boolean inTunedRange(double distanceIn) {
-        return distanceIn >= DISTANCE_IN[0]
-                && distanceIn <= DISTANCE_IN[DISTANCE_IN.length - 1];
+    /** True if the distance is between MIN_SHOOT_DISTANCE_IN and MAX_SHOOT_DISTANCE_IN. */
+    public static boolean inShootingRange(double distanceIn) {
+        return distanceIn >= MIN_SHOOT_DISTANCE_IN
+                && distanceIn <= MAX_SHOOT_DISTANCE_IN;
     }
 }
