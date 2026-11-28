@@ -24,7 +24,7 @@ import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 import java.util.Arrays;
 import java.util.List;
 
-/*    private final Pose start = poseFactory.of(85.75, 130.75, 90);
+/*    private final Pose start = poseFactory.of(85.75, 133.75, 90);
     private final Pose path1 = poseFactory.of(85.75, 112.75, 90);
     private final Pose point2 = poseFactory.of(131.75, 112.75, 90);
     private final Pose point3 = poseFactory.of(131.75, 130.75, 90);
@@ -37,7 +37,7 @@ import java.util.List;
 public class BlueFarEightBall extends BaseAuto {
     @Override
     protected Pose startPos() {
-        return pose(85.75, 130.75, 90);
+        return pose(85.75, 133.75, 90);
     }
 
     @Override
@@ -50,12 +50,12 @@ public class BlueFarEightBall extends BaseAuto {
                 intakeOn(),
                 //intake is down robot is outside the general dimensions
                 //need to find cords still for the point
-                driveTo(131.75, 130.75, 90),
+                driveTo(131.75, 129.75, 90),
                 pause(2000),
                 intakeOff(),
                 driveTo(131.75, 112.75, 90),
                 driveTo(109.75, 112.75, 90),
-                driveTo(115.75, 19.75, 270),
+                driveTo(109.75, 17.75, 270),
                 driveTo(99.75, 16.75, 270),
                 spinUp(),
                 shoot(),
