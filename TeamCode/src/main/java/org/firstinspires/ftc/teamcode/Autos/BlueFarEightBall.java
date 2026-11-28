@@ -51,6 +51,8 @@ public class BlueFarEightBall extends BaseAuto {
                 driveTo(85.75, 112.75, 90),
                 driveTo(133.75, 112.75, 90),
                 intakeOn(),
+                //intake is down robot is outside the general dimensions
+                //need to find cords still for the point
                 driveTo(133.75, 133.75, 90),
                 pause(2000),
                 intakeOff(),
