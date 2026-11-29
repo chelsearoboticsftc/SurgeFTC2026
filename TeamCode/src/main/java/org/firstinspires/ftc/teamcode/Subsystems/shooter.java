@@ -97,8 +97,9 @@ public class shooter {
             gate.setPower(power);
 
         } else if (gateSpinning) {
-            // Stop spinning and hold the current position.
+            // Stop right away, then hold the current position (gateUpdate does the holding).
             gateSpinning = false;
+            gate.setPower(0);
             gateHoldTicks = gateEncoder.getCurrentPosition();
         }
     }

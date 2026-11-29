@@ -282,7 +282,7 @@ public abstract class BaseAuto extends OpMode {
         Pose robot = follower.pose();
         Velocity v = follower.velocity();
         turret.aimAtGoal(robot, v.omega, v.vx, v.vy, alliance());
-
+        shooter.gateUpdate();
         Scheduler.execute();
 
         telemetry.addData("Turret on target", turret.isOnTarget());

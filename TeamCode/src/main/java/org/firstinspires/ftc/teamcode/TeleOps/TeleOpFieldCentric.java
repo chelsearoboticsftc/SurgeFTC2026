@@ -81,6 +81,7 @@ public class TeleOpFieldCentric extends OpMode {
         else {
             shooter.gateSetPower(0);
         }
+        shooter.gateUpdate();
         if (gamepad2.left_bumper) {
             intake.setIndexPower(-1);
         }

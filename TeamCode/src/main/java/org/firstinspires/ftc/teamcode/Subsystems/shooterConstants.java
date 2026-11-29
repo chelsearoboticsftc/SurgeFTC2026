@@ -31,11 +31,11 @@ public class shooterConstants {
 
     // PLACEHOLDER: the intake motor's config name. The gate's encoder cable is plugged
     // into that motor's encoder port, so the gate position is read through it.
-    public static final String GATE_ENCODER_MOTOR_NAME = "intakeMotor";
+    public static final String GATE_ENCODER_MOTOR_NAME = "br";
 
     // Max power the gate may use to hold its position against ball pressure.
     // Raise in small steps if balls push through; higher = more current and heat.
-    public static final double GATE_HOLD_POWER = 0.25;
+    public static final double GATE_HOLD_POWER = 1;
 
     // Hold controller: power per tick of position error.
     // Raise if it holds too softly, lower if it oscillates.
