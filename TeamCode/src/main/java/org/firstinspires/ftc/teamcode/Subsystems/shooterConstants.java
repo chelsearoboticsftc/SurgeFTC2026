@@ -24,4 +24,27 @@ public class shooterConstants {
     public static final int SHOOTER_MOTOR_B_POSITION = 1000;
     public static double SHOOTER_MOTOR_POSITION_P = 5.0;
     public static final int SHOOTER_VELOCITY_CONSTANT = 1360;
+
+    // =====================================
+    // GATE
+    // =====================================
+
+    // PLACEHOLDER: the intake motor's config name. The gate's encoder cable is plugged
+    // into that motor's encoder port, so the gate position is read through it.
+    public static final String GATE_ENCODER_MOTOR_NAME = "intakeMotor";
+
+    // Max power the gate may use to hold its position against ball pressure.
+    // Raise in small steps if balls push through; higher = more current and heat.
+    public static final double GATE_HOLD_POWER = 0.25;
+
+    // Hold controller: power per tick of position error.
+    // Raise if it holds too softly, lower if it oscillates.
+    public static final double GATE_KP = 0.01;
+
+    // No correction inside this many ticks, so the gate doesn't buzz.
+    public static final int GATE_DEADBAND_TICKS = 3;
+
+    // Use -1 if the encoder count FALLS when the gate is driven with positive power.
+    // If the hold pushes the wheel away from its target instead of back, flip this.
+    public static final int GATE_ENCODER_SIGN = 1;
 }

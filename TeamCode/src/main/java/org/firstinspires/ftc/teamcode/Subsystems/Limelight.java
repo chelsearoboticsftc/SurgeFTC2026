@@ -14,12 +14,22 @@ import com.qualcomm.robotcore.util.ElapsedTime;
 import java.util.ArrayList;
 import java.util.List;
 public class Limelight {
-   Limelight3A limelight;
-   private final Telemetry telemetry;
+    Limelight3A limelight;
+    private final Telemetry telemetry;
     public static final int RED_OPPOSITE_MIN = 30, RED_OPPOSITE_MAX = 33;
     public static final int RED_AUDIENCE_MIN = 34, RED_AUDIENCE_MAX = 37;
     public static final int BLUE_OPPOSITE_MIN = 38, BLUE_OPPOSITE_MAX = 41;
     public static final int BLUE_AUDIENCE_MIN = 42, BLUE_AUDIENCE_MAX = 45;
+
+    // =====================================
+    // TAG SCAN STATE
+    // =====================================
+
+    // Consecutive new camera frames that contained a tag in the scanned ID range.
+    private int tagFrames = 0;
+
+    // Timestamp of the last camera frame counted, so each frame is only counted once.
+    private double lastFrameTimestamp = -1;
 
     public Limelight(HardwareMap hardwareMap, Telemetry telemetry){
         this.limelight = hardwareMap.get(Limelight3A.class,"limelight");
@@ -69,6 +79,55 @@ public class Limelight {
         return best;
     }
 
+    // =====================================
+    // TAG SCAN (used by the auto hive check)
+    // =====================================
+
+    /** Clear the frame counter. Call before starting a new scan. */
+    public void resetTagScan() {
+        tagFrames = 0;
+        lastFrameTimestamp = -1;
+    }
+
+    /**
+     * Call every loop while scanning. Counts new camera frames in a row that contain
+     * a tag with an ID from minId to maxId. True once there are framesRequired in a row.
+     */
+    public boolean tagSeenInRange(int minId, int maxId, int framesRequired) {
+
+        LLResult result = limelight.getLatestResult();
+
+        if (result != null) {
+            double ts = result.getTimestamp();
+
+            // Count each camera frame once, even if the loop runs faster than the camera.
+            if (ts != lastFrameTimestamp) {
+                lastFrameTimestamp = ts;
+
+                boolean saw = false;
+
+                if (result.isValid()) {
+                    for (LLResultTypes.FiducialResult f : result.getFiducialResults()) {
+                        int id = f.getFiducialId();
+                        if (id >= minId && id <= maxId) {
+                            saw = true;
+                            break;
+                        }
+                    }
+                }
+
+                tagFrames = saw ? tagFrames + 1 : 0;
+            }
+        }
+
+        return tagFrames >= framesRequired;
+    }
+
+    /** True if the last scan has seen the tag in at least framesRequired frames in a row. */
+    public boolean tagConfirmed(int framesRequired) {
+        return tagFrames >= framesRequired;
+    }
+
 
     public void update() {
         LLResult result = limelight.getLatestResult();
@@ -83,4 +142,3 @@ public class Limelight {
 
 
 }
-

@@ -74,9 +74,13 @@ public class TurretConstants {
     // =====================================
     // GOAL LOCATIONS
     // =====================================
+    // Inches to shift the aim point toward field center (tune this; negative = away)
+    public static final double AIM_SHIFT_IN = 0;
 
     private static final double RED_GOAL_X =
-            60 * 0.9826 - 3;
+            60 * 0.9826 + AIM_SHIFT_IN;
+
+
 
     public static final Pose RED_GOAL_A =
             new Pose(RED_GOAL_X, 55 * 0.9826);
