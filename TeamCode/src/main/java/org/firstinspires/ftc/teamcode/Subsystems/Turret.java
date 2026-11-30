@@ -37,6 +37,9 @@ public class Turret {
 
     private int currentGoal = -1;
 
+    // Small correction from the Limelight (camera is on the turret), added on top of the pose-based aim.
+    private double visionTrimRad = 0;
+
     // =====================================
     // CONSTRUCTOR
     // =====================================
@@ -156,7 +159,7 @@ public class Turret {
     ) {
 
         // Calculate robot-relative target angle.
-        targetRad = angleToTarget(robot, target);
+        targetRad = wrap(angleToTarget(robot, target) + visionTrimRad);
 
         double[] p = TurretFieldXY(robot);
 
@@ -202,6 +205,8 @@ public class Turret {
 
         double y = TurretFieldXY(robot)[1];
 
+        int before = currentGoal;
+
         if (currentGoal < 0) {
 
             currentGoal =
@@ -221,6 +226,9 @@ public class Turret {
 
             currentGoal = 0;
         }
+
+        // A different cell: start the camera trim over.
+        if (currentGoal != before) visionTrimRad = 0;
 
         return goals[currentGoal];
     }
@@ -396,6 +404,37 @@ public class Turret {
         turretA.setPosition(SERVO_A_REVERSED ? 1.0 - pos : pos);
 
         turretB.setPosition(SERVO_B_REVERSED ? 1.0 - pos : pos);
+    }
+
+    // =====================================
+    // CAMERA AIM TRIM (Limelight mounted on the turret)
+    // =====================================
+
+    /** Call once per NEW camera frame. txDegrees: + means the target is right of where the turret points. */
+    public void applyVisionError(double txDegrees) {
+
+        double errRad = Math.toRadians(txDegrees - AIM_OFFSET_DEG);
+
+        if (Math.abs(errRad) < VISION_DEADBAND_RAD) return;
+
+        // Right after a big move the camera sees the turret still catching up; ignore that.
+        if (lastError > VISION_SETTLED_RAD) return;
+
+        // Target to the right (tx > 0) means the turret must turn clockwise, so the angle goes down.
+        visionTrimRad = clamp(
+                visionTrimRad - VISION_SIGN * VISION_GAIN * errRad,
+                -MAX_VISION_TRIM_RAD,
+                MAX_VISION_TRIM_RAD
+        );
+    }
+
+    public double getVisionTrimRad() {
+        return visionTrimRad;
+    }
+
+    /** 0 = lower (audience-side) cell, 1 = upper (opposite-side) cell, -1 before the first aim. */
+    public int getCurrentGoal() {
+        return currentGoal;
     }
 
     // =====================================
