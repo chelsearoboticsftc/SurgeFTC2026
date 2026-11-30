@@ -64,6 +64,29 @@ public class TurretConstants {
             Math.toRadians(2);
 
     // =====================================
+    // CAMERA AIM TRIM (Limelight mounted on the turret)
+    // =====================================
+
+    // tx (degrees) the camera reads when the shooter is truly lined up. Absorbs the
+    // camera's offset from the shooter axis. Tune it by aiming by hand and reading tx.
+    public static final double AIM_OFFSET_DEG = 0;
+
+    // Fraction of the camera error added to the trim per new frame. Keep it small:
+    // camera frames are ~50-100 ms old and the servos have lag.
+    public static final double VISION_GAIN = 0.2;
+
+    // +1 normally. Flip to -1 if the trim runs away instead of settling.
+    public static final double VISION_SIGN = 1;
+
+    public static final double VISION_DEADBAND_RAD = Math.toRadians(0.3);
+
+    // Only trust the camera once the turret has caught up with its command.
+    public static final double VISION_SETTLED_RAD = Math.toRadians(3);
+
+    // The camera can never pull the aim further than this from the pose-based aim.
+    public static final double MAX_VISION_TRIM_RAD = Math.toRadians(15);
+
+    // =====================================
     // TURRET OFFSET
     // =====================================
 
