@@ -8,9 +8,11 @@ import org.firstinspires.ftc.teamcode.OpModeStorage;
 import org.firstinspires.ftc.teamcode.Subsystems.Flower;
 import org.firstinspires.ftc.teamcode.Subsystems.Intake;
 import org.firstinspires.ftc.teamcode.Subsystems.Limelight;
+import org.firstinspires.ftc.teamcode.Subsystems.ShootIndicator;
 import org.firstinspires.ftc.teamcode.Subsystems.Turret;
 import org.firstinspires.ftc.teamcode.Subsystems.TurretConstants;
 import org.firstinspires.ftc.teamcode.Subsystems.shooter;
+import org.firstinspires.ftc.teamcode.Subsystems.shooterTable;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import com.pedropathing.drivetrain.DrivePowers;
 import com.pedropathing.follower.ManualDrive;
@@ -22,7 +24,9 @@ public class TeleOpFieldCentric extends OpMode {
     private Limelight limelight;
     private Flower flower;
     private Turret turret;
+    private ShootIndicator indicator;
     private boolean intakeToggleVar = true;
+    private shooterTable.Setpoint s;
 
     private Follower follower;
     @Override
@@ -39,6 +43,7 @@ public class TeleOpFieldCentric extends OpMode {
         limelight = new Limelight(hardwareMap, telemetry);
         flower = new Flower(hardwareMap);
         turret = new Turret(hardwareMap);
+        indicator = new ShootIndicator(hardwareMap);
     }
     @Override
     public void loop() {
@@ -76,6 +81,7 @@ public class TeleOpFieldCentric extends OpMode {
         else {
             shooter.gateSetPower(0);
         }
+        shooter.gateUpdate();
         if (gamepad2.left_bumper) {
             intake.setIndexPower(-1);
         }
@@ -87,15 +93,7 @@ public class TeleOpFieldCentric extends OpMode {
         }
 
         //Shooter controls
-        if (gamepad2.right_trigger > 0){
-            shooter.SetShooterVelocity(1500);
-        }
-        else if (gamepad2.a) {
-            shooter.SetShooterVelocity(-900);
-        }
-        else {
-            shooter.SetShooterVelocity(0);
-        }
+
         if(gamepad1.backWasPressed()){
             intake.intakeToggle();
         }
@@ -128,8 +126,17 @@ public class TeleOpFieldCentric extends OpMode {
         follower.manual(powers);
         follower.update();
         Pose robotPose = follower.pose();
-//        ShooterTable.Setpoint s = ShooterTable.forCurrentGoal(turret, robot, alliance);
+       s = shooterTable.forCurrentGoal(turret, robotPose, TurretConstants.Alliance.RED);
 //        shooter.setVelocity(s.flywheelVelocity);
+        if (gamepad2.right_trigger > 0){
+            shooter.SetShooterVelocity(s.flywheelVelocity);;
+        }
+        else if (gamepad2.a) {
+            shooter.SetShooterVelocity(-900);
+        }
+        else {
+            shooter.SetShooterVelocity(0);
+        }
         turret.aimAtGoal(
                 robotPose,
 
@@ -141,6 +148,7 @@ public class TeleOpFieldCentric extends OpMode {
 
                 TurretConstants.Alliance.RED
         );// returns a Pose object
+        indicator.update(s, turret);
         telemetry.addData("Robot X", robotPose.x());
         telemetry.addData("Robot Y", robotPose.y());
         telemetry.addData("Robot Heading", Math.toDegrees(robotPose.heading()));
