@@ -95,14 +95,16 @@ public abstract class BaseAuto extends OpMode {
         return instant(()-> {
                 intake.setIntakeServoL(INTAKE_DOWN_POSITION);
                 intake.setMotorPower(1);
+                shooter.gateSetPower(-0.5);
                 intake.setIndexPower(1);
-                shooter.gateSetPower(0);
+
             }
         );
     }
     protected Command intakeOff() {
         return instant(()-> {
             intake.setMotorPower(0);
+            shooter.gateSetPower(0);
             intake.setIndexPower(0);
         });
     }
