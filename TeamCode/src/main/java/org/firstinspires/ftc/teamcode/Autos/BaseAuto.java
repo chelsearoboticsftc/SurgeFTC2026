@@ -62,18 +62,17 @@ public abstract class BaseAuto extends OpMode {
     protected abstract List<Command> steps();
     protected boolean isRed() {return false;}
     private Limelight limelight;
+
+    // Result of the last checkHive(): which CELL of our HIVE is up, and whether that's the
+    // CELL the turret is aiming at.
+    private Limelight.UpCell upCell = Limelight.UpCell.UNKNOWN;
     private boolean hiveUp = false;
 
     protected static final int FRAMES_REQUIRED = 3;
     protected static final long HIVE_SCAN_TIMEOUT_MS = 500;
 
-    // Any tag on our alliance's hive counts, from either face (30-37 red, 38-45 blue).
-    protected int hiveTagMin() {
-        return isRed() ? Limelight.RED_OPPOSITE_MIN : Limelight.BLUE_OPPOSITE_MIN;
-    }
-    protected int hiveTagMax() {
-        return isRed() ? Limelight.RED_AUDIENCE_MAX : Limelight.BLUE_AUDIENCE_MAX;
-    }
+    /** Which CELL the last checkHive() saw facing up (UNKNOWN if it couldn't tell). */
+    protected Limelight.UpCell upCell() { return upCell; }
 
     /**
      * The alliance as the Turret wants it. Comes from isRed(), so Red autos still just
@@ -178,20 +177,32 @@ public abstract class BaseAuto extends OpMode {
             }
         );
     }
-    /** Looks for the hive tag for up to HIVE_SCAN_TIMEOUT_MS and records the answer in hiveUp. */
+    /**
+     * Looks at our HIVE for up to HIVE_SCAN_TIMEOUT_MS and works out which CELL is up from how
+     * high its tags are (the up CELL's tags are 14 in. higher). Records it in upCell, and sets
+     * hiveUp = true only if the up CELL is the one the turret is aiming at. If it can't tell
+     * (tags not seen, frames disagree, or the camera mount isn't measured yet), hiveUp = false.
+     */
     protected Command checkHive() {
         return sequential(
                 instant(() -> {
-                    limelight.resetTagScan();
+                    limelight.resetUpCellScan();
+                    upCell = Limelight.UpCell.UNKNOWN;
                     hiveUp = false;
                 }),
-                waitUntil(() -> limelight.tagSeenInRange(hiveTagMin(), hiveTagMax(), FRAMES_REQUIRED))
+                waitUntil(() -> limelight.scanUpCell(isRed(), FRAMES_REQUIRED))
                         .raceWith(waitMs(HIVE_SCAN_TIMEOUT_MS)),
-                instant(() -> hiveUp = limelight.tagConfirmed(FRAMES_REQUIRED))
+                instant(() -> {
+                    upCell = limelight.confirmedUpCell(FRAMES_REQUIRED);
+                    // Turret goal 0 = the audience-side CELL, 1 = the far-side CELL.
+                    int goal = turret.getCurrentGoal();
+                    hiveUp = (upCell == Limelight.UpCell.AUDIENCE && goal == 0)
+                            || (upCell == Limelight.UpCell.FAR && goal == 1);
+                })
         );
     }
 
-    /** Scan for the hive tag. If seen, shoot. If not, skip and let the next step run. */
+    /** Check the HIVE. If the CELL we're aiming at is up, shoot. If not, skip and let the next step run. */
     protected Command shootIfHiveUp() {
         return shootIfHiveUp(shooterVelocity());
     }
@@ -282,11 +293,28 @@ public abstract class BaseAuto extends OpMode {
         Pose robot = follower.pose();
         Velocity v = follower.velocity();
         turret.aimAtGoal(robot, v.omega, v.vx, v.vy, alliance());
+
+        // Camera aim trim: the Limelight is on the turret, so the goal CELL's tags tell us how far
+        // off the aim is. Only acts on new frames that see that CELL's tags; otherwise does nothing.
+        int goal = turret.getCurrentGoal();
+        if (goal >= 0) {
+            boolean audienceCell = goal == 0;
+            double tx = limelight.newAimTx(
+                    Limelight.cellTagMin(isRed(), audienceCell),
+                    Limelight.cellTagMax(isRed(), audienceCell));
+            if (!Double.isNaN(tx)) turret.applyVisionError(tx);
+        }
+
         shooter.gateUpdate();
         Scheduler.execute();
 
         telemetry.addData("Turret on target", turret.isOnTarget());
         telemetry.addData("Turret can reach goal", turret.isTargetReachable());
+        telemetry.addData("Vision trim (deg)", "%.1f", Math.toDegrees(turret.getVisionTrimRad()));
+        telemetry.addData("Goal tags seen", limelight.getAimTagCount());
+        telemetry.addData("HIVE up cell", upCell);
+        telemetry.addData("Tag heights aud/far (in)", "%.1f / %.1f",
+                limelight.getAudienceClusterHeightIn(), limelight.getFarClusterHeightIn());
         telemetry.update();
     }
 
