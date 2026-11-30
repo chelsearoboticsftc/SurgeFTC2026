@@ -96,7 +96,7 @@ public abstract class BaseAuto extends OpMode {
         return instant(()-> {
                 intake.setIntakeServoL(INTAKE_DOWN_POSITION);
                 intake.setMotorPower(1);
-                shooter.gateSetPower(0.5);
+                shooter.gateSetPower(-0.5);
                 intake.setIndexPower(1);
 
             }
