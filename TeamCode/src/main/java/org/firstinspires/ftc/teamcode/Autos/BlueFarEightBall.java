@@ -27,10 +27,10 @@ import java.util.List;
 /*    private final Pose start = poseFactory.of(85.75, 133.75, 90);
     private final Pose path1 = poseFactory.of(85.75, 112.75, 90);
     private final Pose point2 = poseFactory.of(131.75, 112.75, 90);
-    private final Pose point3 = poseFactory.of(131.75, 130.75, 90);
+    private final Pose point3 = poseFactory.of(132.3396, 132.3049, 90);
     private final Pose point4 = poseFactory.of(131.75, 112.75, 90);
     private final Pose point5 = poseFactory.of(109.75, 112.75, 90);
-    private final Pose point6 = poseFactory.of(115.75, 19.75, 270);
+    private final Pose point6 = poseFactory.of(110.75, 19.75, 270);
     private final Pose point7 = poseFactory.of(99.75, 16.75, 270);
     private final Pose point8 = poseFactory.of(128.75, 22.75, 270);*/
 @Autonomous
@@ -50,12 +50,12 @@ public class BlueFarEightBall extends BaseAuto {
                 intakeOn(),
                 //intake is down robot is outside the general dimensions
                 //need to find cords still for the point
-                driveTo(131.75, 129.75, 90),
+                driveTo(132.34, 132.305, 90),
                 pause(2000),
                 intakeOff(),
                 driveTo(131.75, 112.75, 90),
                 driveTo(109.75, 112.75, 90),
-                driveTo(109.75, 17.75, 270),
+                driveTo(110.75, 19.75, 90),
                 driveTo(99.75, 16.75, 270),
                 spinUp(),
                 shoot(),

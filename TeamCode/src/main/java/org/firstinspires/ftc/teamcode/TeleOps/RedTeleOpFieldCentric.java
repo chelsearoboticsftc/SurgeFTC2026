@@ -33,7 +33,7 @@ public class RedTeleOpFieldCentric extends OpMode {
     public void start(){
         follower.setPose(OpModeStorage.autonomousEndPose);
         follower.update();
-        intake.setIntakeServoL(0.55);
+        intake.intakeServoDown();
     }
     @Override
     public void init() {
@@ -44,6 +44,7 @@ public class RedTeleOpFieldCentric extends OpMode {
         flower = new Flower(hardwareMap);
         turret = new Turret(hardwareMap);
         indicator = new ShootIndicator(hardwareMap);
+        intake.intakeServoUp();
     }
     @Override
     public void loop() {
@@ -112,14 +113,14 @@ public class RedTeleOpFieldCentric extends OpMode {
         //Flower controls
         if (gamepad1.aWasPressed()) {
             flower.flowerToggle(); //Starts up
-            if (!intakeToggleVar) {
-                intake.setIntakeServoL(0.55); //Down
-                intakeToggleVar = true;
-            }
-            else {
-                intake.setIntakeServoL(1); //Up
-                intakeToggleVar = false;
-            }
+//            if (!intakeToggleVar) {
+//                intake.setIntakeServoL(0.55); //Down
+//                intakeToggleVar = true;
+//            }
+//            else {
+//                intake.setIntakeServoL(1); //Up
+//                intakeToggleVar = false;
+//            }
         }
 
         limelight.update();
