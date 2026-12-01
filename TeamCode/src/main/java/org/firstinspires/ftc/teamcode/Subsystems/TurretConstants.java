@@ -100,22 +100,27 @@ public class TurretConstants {
     // Inches to shift the aim point toward field center (tune this; negative = away)
     public static final double AIM_SHIFT_IN = 0;
 
-    private static final double RED_GOAL_X =
-            60 * 0.9826 + AIM_SHIFT_IN;
+    // Goal = the center of the UP CELL's opening, from the official field CAD (2026-11-30).
+    // A = the audience-side CELL when it's up, B = the far-side CELL when it's up.
+    // The HIVE is mirrored left/right, so Blue x = field width - Red x, same y.
+    // (Old values were 144-in. field numbers scaled by 0.9826: x 58.96, y 54.04 / 83.52.)
+    private static final double CAD_FIELD_WIDTH = 141.348;
 
-
+    private static final double RED_GOAL_X = 57.93 + AIM_SHIFT_IN;
+    private static final double GOAL_A_Y = 56.84;
+    private static final double GOAL_B_Y = 84.50;
 
     public static final Pose RED_GOAL_A =
-            new Pose(RED_GOAL_X, 55 * 0.9826);
+            new Pose(RED_GOAL_X, GOAL_A_Y);
 
     public static final Pose RED_GOAL_B =
-            new Pose(RED_GOAL_X, 85 * 0.9826);
+            new Pose(RED_GOAL_X, GOAL_B_Y);
 
     public static final Pose BLUE_GOAL_A =
-            new Pose(141.5 - RED_GOAL_X, 55 * 0.9826);
+            new Pose(CAD_FIELD_WIDTH - RED_GOAL_X, GOAL_A_Y);
 
     public static final Pose BLUE_GOAL_B =
-            new Pose(141.5 - RED_GOAL_X, 85 * 0.9826);
+            new Pose(CAD_FIELD_WIDTH - RED_GOAL_X, GOAL_B_Y);
 
     public static Pose[] getGoals(Alliance alliance) {
 
@@ -128,7 +133,9 @@ public class TurretConstants {
     // AUTOMATIC GOAL SWITCHING
     // =====================================
 
-    public static final double GOAL_SWITCH_Y = 68.78;
+    // The HIVE's center line (the pivots are at y = 70.67 in the CAD).
+    // Was 68.78, the halfway point between the old goal values.
+    public static final double GOAL_SWITCH_Y = 70.67;
 
     public static final double GOAL_SWITCH_MARGIN = 4;
 
