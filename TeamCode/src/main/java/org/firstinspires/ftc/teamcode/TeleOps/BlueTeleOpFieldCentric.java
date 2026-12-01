@@ -8,10 +8,11 @@ import org.firstinspires.ftc.teamcode.OpModeStorage;
 import org.firstinspires.ftc.teamcode.Subsystems.Flower;
 import org.firstinspires.ftc.teamcode.Subsystems.Intake;
 import org.firstinspires.ftc.teamcode.Subsystems.Limelight;
+import org.firstinspires.ftc.teamcode.Subsystems.ShootIndicator;
 import org.firstinspires.ftc.teamcode.Subsystems.Turret;
 import org.firstinspires.ftc.teamcode.Subsystems.TurretConstants;
 import org.firstinspires.ftc.teamcode.Subsystems.shooter;
-import org.firstinspires.ftc.teamcode.Subsystems.shooterConstants;
+import org.firstinspires.ftc.teamcode.Subsystems.shooterTable;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import com.pedropathing.drivetrain.DrivePowers;
 import com.pedropathing.follower.ManualDrive;
@@ -23,13 +24,14 @@ public class BlueTeleOpFieldCentric extends OpMode {
     private Limelight limelight;
     private Flower flower;
     private Turret turret;
+    private ShootIndicator indicator;
     private boolean intakeToggleVar = true;
+    private shooterTable.Setpoint s;
 
     private Follower follower;
     @Override
     public void start(){
         follower.setPose(OpModeStorage.autonomousEndPose);
-        follower.setHeading(Math.toRadians(180));
         follower.update();
         intake.setIntakeServoL(0.55);
     }
@@ -41,6 +43,7 @@ public class BlueTeleOpFieldCentric extends OpMode {
         limelight = new Limelight(hardwareMap, telemetry);
         flower = new Flower(hardwareMap);
         turret = new Turret(hardwareMap);
+        indicator = new ShootIndicator(hardwareMap);
     }
     @Override
     public void loop() {
@@ -67,7 +70,7 @@ public class BlueTeleOpFieldCentric extends OpMode {
         }
 
         //Index and gate controls
-        if (gamepad2.left_trigger > 0 && shooter.getVelocity() >= shooterConstants.SHOOTER_VELOCITY_CONSTANT) {
+        if (gamepad2.left_trigger > 0) {
             shooter.gateSetPower(1);
             intake.setIndexPower(1);
             intake.setMotorPower(1);
@@ -78,6 +81,7 @@ public class BlueTeleOpFieldCentric extends OpMode {
         else {
             shooter.gateSetPower(0);
         }
+        shooter.gateUpdate();
         if (gamepad2.left_bumper) {
             intake.setIndexPower(-1);
         }
@@ -89,15 +93,7 @@ public class BlueTeleOpFieldCentric extends OpMode {
         }
 
         //Shooter controls
-        if (gamepad2.right_trigger > 0){
-            shooter.SetShooterVelocity();
-        }
-        else if (gamepad2.a) {
-            shooter.SetShooterVelocity(-900);
-        }
-        else {
-            shooter.SetShooterVelocity(0);
-        }
+
         if(gamepad1.backWasPressed()){
             intake.intakeToggle();
         }
@@ -109,6 +105,9 @@ public class BlueTeleOpFieldCentric extends OpMode {
 //            intake.setIntakeServoL(1);
 //            intakeToggleVar = false;
 //        }
+        if(gamepad1.xWasPressed()){
+            turret.setTurretPos(.5);
+        }
 
         //Flower controls
         if (gamepad1.aWasPressed()) {
@@ -127,17 +126,29 @@ public class BlueTeleOpFieldCentric extends OpMode {
         follower.manual(powers);
         follower.update();
         Pose robotPose = follower.pose();
-//        turret.aimAtGoal(
-//                robotPose,
-//
-//                follower.velocity().omega,
-//
-//                follower.velocity().vx,
-//
-//                follower.velocity().vy,
-//
-//                TurretConstants.Alliance.RED
-//        );// returns a Pose object
+        s = shooterTable.forCurrentGoal(turret, robotPose, TurretConstants.Alliance.BLUE);
+//        shooter.setVelocity(s.flywheelVelocity);
+        if (gamepad2.right_trigger > 0){
+            shooter.SetShooterVelocity(s.flywheelVelocity);;
+        }
+        else if (gamepad2.a) {
+            shooter.SetShooterVelocity(-900);
+        }
+        else {
+            shooter.SetShooterVelocity(0);
+        }
+        turret.aimAtGoal(
+                robotPose,
+
+                follower.velocity().omega,
+
+                follower.velocity().vx,
+
+                follower.velocity().vy,
+
+                TurretConstants.Alliance.BLUE
+        );// returns a Pose object
+        indicator.update(s, turret);
         telemetry.addData("Robot X", robotPose.x());
         telemetry.addData("Robot Y", robotPose.y());
         telemetry.addData("Robot Heading", Math.toDegrees(robotPose.heading()));
