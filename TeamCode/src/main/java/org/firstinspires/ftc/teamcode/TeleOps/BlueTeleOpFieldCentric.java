@@ -89,8 +89,9 @@ public class BlueTeleOpFieldCentric extends OpMode {
         if (gamepad2.left_trigger <= 0 && gamepad1.left_trigger <= 0 && !gamepad2.left_bumper) {
             intake.setIndexPower(0);
         }
+        // Driver reset odometry in known position (garden corner)
         if(gamepad1.dpadUpWasPressed()){
-            follower.setPose(new Pose(8,8,0));
+            follower.setPose(new Pose(133.5,133.5,Math.toRadians(180)));
         }
 
         //Shooter controls
