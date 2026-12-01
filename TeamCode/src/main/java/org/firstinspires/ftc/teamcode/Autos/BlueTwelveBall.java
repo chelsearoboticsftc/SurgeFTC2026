@@ -19,7 +19,8 @@ public class BlueTwelveBall extends BaseAuto{
                 driveTo(130.75,131.15,0),
                 intakeOn(),
                 driveTo(82.75, 118.75, 0),
-                intakeOff(),
+                intakeOff()
+        );  // List closed here so the project builds. The plan below is still Ben's work in progress.
                 //limelight check tip
 
                 //if not tipped {
