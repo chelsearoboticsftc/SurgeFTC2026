@@ -103,8 +103,10 @@ public class TurretConstants {
     // Goal = the center of the UP CELL's opening, from the official field CAD (2026-11-30).
     // A = the audience-side CELL when it's up, B = the far-side CELL when it's up.
     // The HIVE is mirrored left/right, so Blue x = field width - Red x, same y.
+    // Mirrored on our 141.5 in. Pedro field like every other pose (CAD is 141.348; the 0.08 in.
+    // difference per side is too small to matter).
     // (Old values were 144-in. field numbers scaled by 0.9826: x 58.96, y 54.04 / 83.52.)
-    private static final double CAD_FIELD_WIDTH = 141.348;
+    private static final double FIELD_WIDTH = 141.5;
 
     private static final double RED_GOAL_X = 57.93 + AIM_SHIFT_IN;
     private static final double GOAL_A_Y = 56.84;
@@ -117,10 +119,10 @@ public class TurretConstants {
             new Pose(RED_GOAL_X, GOAL_B_Y);
 
     public static final Pose BLUE_GOAL_A =
-            new Pose(CAD_FIELD_WIDTH - RED_GOAL_X, GOAL_A_Y);
+            new Pose(FIELD_WIDTH - RED_GOAL_X, GOAL_A_Y);
 
     public static final Pose BLUE_GOAL_B =
-            new Pose(CAD_FIELD_WIDTH - RED_GOAL_X, GOAL_B_Y);
+            new Pose(FIELD_WIDTH - RED_GOAL_X, GOAL_B_Y);
 
     public static Pose[] getGoals(Alliance alliance) {
 

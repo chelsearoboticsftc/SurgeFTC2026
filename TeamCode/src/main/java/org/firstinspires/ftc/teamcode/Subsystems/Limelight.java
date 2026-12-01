@@ -38,49 +38,29 @@ public class Limelight {
     // Ignore camera frames older than this (ms): the turret has moved since.
     public static final double MAX_AIM_STALENESS_MS = 100;
 
-    // Need at least this many tags from the target cell's cluster in view.
+    // Need at least this many tags from the target cell's cluster for a camera distance.
+    // (Aiming needs a complete mirror pair instead; see newAimTx.)
     public static final int MIN_AIM_TAGS = 1;
 
     private double lastAimTimestamp = -1;
     private int lastAimTagCount = 0;
 
     // =====================================
-    // CAMERA MOUNT (camera is on the turret). Measured on the robot.
-    // If either is set to NaN, cellDistanceIn() and the HIVE scan return "no reading",
-    // so callers fall back to the pose distance and checkHive() answers "unknown".
+    // CELL DISTANCE (for the shooter table)
+    // While either height is NaN, cellDistanceIn() returns NaN and callers fall back to pose distance.
     // =====================================
 
     // Height of the camera lens center above the tiles (inches). Measured 2026-11-30.
+    // The camera is on the turret, tilted up 30 degrees. From 33-49 in. the up CELL's tags are
+    // 38-49 degrees above level and the camera sees about +-21 degrees, so the closest shots put
+    // the tags at the top edge of the picture. About 40 degrees would center them.
     public static final double CAMERA_LENS_HEIGHT_IN = 12;
 
-    // How far the camera is tilted UP from level (degrees). Needed for the HIVE up/down check.
-    // Mounted at 30 for now (2026-11-30). With the lens 12 in. up, the up CELL's tags are about
-    // 49 degrees above level from 33 in., 43 from 40 in., 38 from 49 in. The camera sees about
-    // +-21 degrees, so at 30 the closest shots put the tags at the top edge of the picture.
-    // About 40 would center them.
-    public static final double CAMERA_PITCH_DEG = 30;
-
-    // =====================================
-    // HIVE TAG HEIGHTS (official field CAD, 2026-11-30)
-    // Each CELL has one tag sticker (4 tags in a row) on its bottom. Both CELLs' stickers face
-    // mostly down, 30 degrees off vertical. The up CELL's sticker is 14 in. higher than the
-    // down CELL's, which is how scanUpCell() tells which end of the HIVE is up.
-    // =====================================
-
-    public static final double UP_CELL_TAG_HEIGHT_IN = 49.67;
-    public static final double DOWN_CELL_TAG_HEIGHT_IN = 35.65;
-
-    // A cluster higher than this belongs to the up CELL (halfway between the two).
-    public static final double UP_DOWN_SPLIT_IN = (UP_CELL_TAG_HEIGHT_IN + DOWN_CELL_TAG_HEIGHT_IN) / 2;
-
-    // =====================================
-    // CELL DISTANCE (for the shooter table)
-    // =====================================
-
-    // Height of the target cell's tag cluster above the floor (inches). We only shoot at the
-    // up CELL, so this is the up CELL's sticker. (The sticker is ~0.9 in. closer to the pivot
-    // than the CELL opening, horizontally; small enough to ignore for distance.)
-    public static final double CELL_TAG_HEIGHT_IN = UP_CELL_TAG_HEIGHT_IN;
+    // Height of the target cell's tag cluster above the floor (inches): the UP cell's sticker,
+    // from the official field CAD (the down cell's is 35.65). From our end of the field we only
+    // see a cell's tags when it's up, so the cluster we measure is always an up cell's.
+    // (The sticker is ~0.9 in. closer to the pivot than the opening; small enough to ignore.)
+    public static final double CELL_TAG_HEIGHT_IN = 49.67;
 
     // How far the camera sits IN FRONT of the turret axis, in the direction the turret faces
     // (negative if behind it). Makes the result "turret axis to cell", same as the pose distance.
@@ -197,10 +177,14 @@ public class Limelight {
     }
 
     /**
-     * Call every loop. Returns the average horizontal angle (degrees, + = target is to the
-     * right of where the camera points) of the visible tags with IDs from minId to maxId,
+     * Call every loop. Returns the horizontal angle (degrees, + = target is to the right of
+     * where the camera points) of the CENTER of the cluster with IDs from minId to maxId,
      * but only ONCE per new camera frame. Returns NaN when there is no new, fresh frame
      * with enough tags, so the caller can simply skip it.
+     *
+     * The 4 tags sit in a row in ID order (field setup guide p.18), so tags 1+4 and 2+3 are
+     * mirror pairs around the center. Averaging only complete pairs gives the center even when
+     * some tags are hidden; averaging whatever is visible would pull the aim toward one end.
      */
     public double newAimTx(int minId, int maxId) {
 
@@ -214,19 +198,26 @@ public class Limelight {
 
         if (r.getStaleness() > MAX_AIM_STALENESS_MS) return Double.NaN;
 
-        double sum = 0;
+        // tx of each tag by its place in the row (0..3), NaN if not seen.
+        double[] tx = {Double.NaN, Double.NaN, Double.NaN, Double.NaN};
         int count = 0;
 
         for (LLResultTypes.FiducialResult f : r.getFiducialResults()) {
-            int id = f.getFiducialId();
-            if (id < minId || id > maxId) continue;
-            sum += f.getTargetXDegrees();
+            int place = f.getFiducialId() - minId;
+            if (place < 0 || place > 3 || f.getFiducialId() > maxId) continue;
+            tx[place] = f.getTargetXDegrees();
             count++;
         }
 
         lastAimTagCount = count;
 
-        return count >= MIN_AIM_TAGS ? sum / count : Double.NaN;
+        // Average the midpoints of the mirror pairs we have both halves of.
+        double sum = 0;
+        int pairs = 0;
+        if (!Double.isNaN(tx[0]) && !Double.isNaN(tx[3])) { sum += (tx[0] + tx[3]) / 2; pairs++; }
+        if (!Double.isNaN(tx[1]) && !Double.isNaN(tx[2])) { sum += (tx[1] + tx[2]) / 2; pairs++; }
+
+        return pairs > 0 ? sum / pairs : Double.NaN;
     }
 
     /**
@@ -300,118 +291,6 @@ public class Limelight {
     /** Tags from the target cluster seen in the last new frame, for telemetry. */
     public int getAimTagCount() { return lastAimTagCount; }
 
-    // =====================================
-    // HIVE UP/DOWN SCAN (by tag height)
-    // =====================================
-
-    /** Which CELL of our HIVE is facing up. */
-    public enum UpCell { AUDIENCE, FAR, UNKNOWN }
-
-    private double lastScanTimestamp = -1;
-    private UpCell scanVote = UpCell.UNKNOWN;
-    private int scanFrames = 0;
-
-    // Last measured cluster heights (inches, NaN if not seen), for telemetry.
-    private double lastAudienceHeightIn = Double.NaN;
-    private double lastFarHeightIn = Double.NaN;
-
-    /** Clear the up/down scan. Call before starting a new scan. */
-    public void resetUpCellScan() {
-        lastScanTimestamp = -1;
-        scanVote = UpCell.UNKNOWN;
-        scanFrames = 0;
-    }
-
-    /**
-     * Call every loop while scanning. Looks at each NEW camera frame once, works out the height
-     * of our HIVE's visible tag clusters, and decides which CELL is up. Returns true once
-     * framesRequired new frames in a row agreed.
-     */
-    public boolean scanUpCell(boolean red, int framesRequired) {
-
-        LLResult r = limelight.getLatestResult();
-
-        if (r != null && r.getTimestamp() != lastScanTimestamp) {
-            lastScanTimestamp = r.getTimestamp();
-
-            UpCell seen = (r.isValid() && r.getStaleness() <= MAX_AIM_STALENESS_MS)
-                    ? upCellInFrame(r, red)
-                    : UpCell.UNKNOWN;
-
-            if (seen == UpCell.UNKNOWN) {
-                scanFrames = 0;                 // need frames in a row, like tagSeenInRange()
-            } else if (seen == scanVote) {
-                scanFrames++;
-            } else {
-                scanVote = seen;
-                scanFrames = 1;
-            }
-        }
-
-        return scanFrames >= framesRequired;
-    }
-
-    /** The scan's answer: which CELL is up, or UNKNOWN if fewer than framesRequired frames agreed. */
-    public UpCell confirmedUpCell(int framesRequired) {
-        return scanFrames >= framesRequired ? scanVote : UpCell.UNKNOWN;
-    }
-
-    /**
-     * Which CELL is up, from one camera frame. Each visible cluster of OUR HIVE votes:
-     * a high cluster (above UP_DOWN_SPLIT_IN) is the up CELL, a low one is the down CELL.
-     * If two clusters disagree, or the mount numbers aren't filled in, the answer is UNKNOWN.
-     */
-    private UpCell upCellInFrame(LLResult r, boolean red) {
-
-        lastAudienceHeightIn = Double.NaN;
-        lastFarHeightIn = Double.NaN;
-
-        if (Double.isNaN(CAMERA_LENS_HEIGHT_IN) || Double.isNaN(CAMERA_PITCH_DEG)) {
-            return UpCell.UNKNOWN;
-        }
-
-        double audSum = 0, farSum = 0;
-        int audN = 0, farN = 0;
-
-        for (LLResultTypes.FiducialResult f : r.getFiducialResults()) {
-            int id = f.getFiducialId();
-            boolean audience = id >= cellTagMin(red, true) && id <= cellTagMax(red, true);
-            boolean far = id >= cellTagMin(red, false) && id <= cellTagMax(red, false);
-            if (!audience && !far) continue;   // the other alliance's HIVE
-
-            double h = tagHeightIn(f);
-            if (audience) { audSum += h; audN++; } else { farSum += h; farN++; }
-        }
-
-        if (audN > 0) lastAudienceHeightIn = audSum / audN;
-        if (farN > 0) lastFarHeightIn = farSum / farN;
-
-        UpCell fromAudience = audN == 0 ? UpCell.UNKNOWN
-                : lastAudienceHeightIn > UP_DOWN_SPLIT_IN ? UpCell.AUDIENCE : UpCell.FAR;
-        UpCell fromFar = farN == 0 ? UpCell.UNKNOWN
-                : lastFarHeightIn > UP_DOWN_SPLIT_IN ? UpCell.FAR : UpCell.AUDIENCE;
-
-        if (fromAudience == UpCell.UNKNOWN) return fromFar;
-        if (fromFar == UpCell.UNKNOWN) return fromAudience;
-        return fromAudience == fromFar ? fromAudience : UpCell.UNKNOWN;
-    }
-
-    /**
-     * Height of one tag above the tiles (inches): the camera's height plus the rise along the
-     * line of sight. ty is + when the tag is above the crosshair, so the line of sight is
-     * CAMERA_PITCH_DEG + ty above level. The turret only turns the camera left/right, so this
-     * works at any turret angle.
-     */
-    private static double tagHeightIn(LLResultTypes.FiducialResult f) {
-        Position p = f.getTargetPoseCameraSpace().getPosition().toUnit(DistanceUnit.INCH);
-        double straight = Math.sqrt(p.x * p.x + p.y * p.y + p.z * p.z);
-        double up = Math.toRadians(CAMERA_PITCH_DEG + f.getTargetYDegrees());
-        return CAMERA_LENS_HEIGHT_IN + straight * Math.sin(up);
-    }
-
-    /** Telemetry: last measured height of our audience-side / far-side tag cluster (NaN if not seen). */
-    public double getAudienceClusterHeightIn() { return lastAudienceHeightIn; }
-    public double getFarClusterHeightIn() { return lastFarHeightIn; }
 
 
     public void update() {
