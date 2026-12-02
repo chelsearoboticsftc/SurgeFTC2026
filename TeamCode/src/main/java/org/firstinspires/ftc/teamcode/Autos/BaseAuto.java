@@ -260,6 +260,7 @@ public abstract class BaseAuto extends OpMode {
         follower = Constants.create(hardwareMap);
         shooter = new shooter(hardwareMap);
         intake = new Intake(hardwareMap);
+        intake.intakeServoUp();   // start with the intake up (IntakeConstants.intakeUp)
         flower =new Flower(hardwareMap);
         turret = new Turret(hardwareMap);   // turns the turret to face forward
         startPose = startPos();
