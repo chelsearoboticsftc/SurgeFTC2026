@@ -84,7 +84,7 @@ public class TurretConstants {
     public static final double VISION_SETTLED_RAD = Math.toRadians(3);
 
     // The camera can never pull the aim further than this from the pose-based aim.
-    public static final double MAX_VISION_TRIM_RAD = Math.toRadians(15);
+    public static final double MAX_VISION_TRIM_RAD = Math.toRadians(25);
 
     // =====================================
     // TURRET OFFSET
