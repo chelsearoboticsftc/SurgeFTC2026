@@ -15,6 +15,7 @@ import org.firstinspires.ftc.teamcode.Subsystems.Intake;
 import org.firstinspires.ftc.teamcode.Subsystems.Turret;
 import org.firstinspires.ftc.teamcode.Subsystems.TurretConstants.Alliance;
 import org.firstinspires.ftc.teamcode.Subsystems.shooter;
+import org.firstinspires.ftc.teamcode.Subsystems.shooterTable;
 import com.pedropathing.math.Velocity;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import com.pedropathing.api.PoseFactory;
@@ -34,6 +35,7 @@ import static org.firstinspires.ftc.teamcode.Subsystems.FlowerConstants.flowerUp
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.DoubleSupplier;
 
 public abstract class BaseAuto extends OpMode {
     private Follower follower;
@@ -52,7 +54,6 @@ public abstract class BaseAuto extends OpMode {
         CONSTANT,
         TANGENT
     }
-    protected static final double DEFAULT_SHOOTER_VELOCITY = 1500;
     protected static final long SPIN_UP_TIMEOUT_MS = 1500;
     protected static final long FEED_MS = 5000;
     protected static final long INTAKE_SETTLE_MS = 300;
@@ -88,7 +89,14 @@ public abstract class BaseAuto extends OpMode {
         return isRed() ? Alliance.RED : Alliance.BLUE;
     }
 
-    protected double shooterVelocity() {return DEFAULT_SHOOTER_VELOCITY;}
+    /**
+     * Shooter speed for where the robot is right now: shooterTable, by distance to the goal
+     * CELL the turret is aiming at (same table as the TeleOps). Called when the shot happens,
+     * not when the steps are built, so it uses the shooting spot, not the start pose.
+     */
+    protected double shooterVelocity() {
+        return shooterTable.forCurrentGoal(turret, follower.pose(), alliance()).flywheelVelocity;
+    }
 
     protected Pose pose(double x, double y, double headingDegrees) {
         PoseFactory factory = PoseFactory.degrees();
@@ -150,14 +158,22 @@ public abstract class BaseAuto extends OpMode {
             pause(INTAKE_SETTLE_MS)
         );
     }
+    // spinUp() / shoot() / shootIfHiveUp() with no number use shooterTable (shooterVelocity()).
+    // Pass a number to use a fixed speed instead.
     protected Command spinUp() {
-        return spinUp(shooterVelocity());
+        return spinUp(this::shooterVelocity);
     }
     protected Command spinUp(double velocity) {
-        return instant(()-> shooter.SetShooterVelocity(velocity));
+        return spinUp(() -> velocity);
+    }
+    private Command spinUp(DoubleSupplier velocity) {
+        return instant(()-> shooter.SetShooterVelocity(velocity.getAsDouble()));
     }
     protected Command shoot() {
-        return shoot(shooterVelocity());
+        return sequential(
+            spinUp(),
+            fire()
+        );
     }
     protected Command shoot(double velocity) {
         return sequential(
@@ -211,13 +227,17 @@ public abstract class BaseAuto extends OpMode {
 
     /** Check the HIVE. If the CELL we're aiming at is up, shoot. If not, skip and let the next step run. */
     protected Command shootIfHiveUp() {
-        return shootIfHiveUp(shooterVelocity());
+        return shootIfHiveUp(this::shooterVelocity);
     }
 
     protected Command shootIfHiveUp(double velocity) {
+        return shootIfHiveUp(() -> velocity);
+    }
+
+    private Command shootIfHiveUp(DoubleSupplier velocity) {
         return sequential(
                 checkHive(),
-                instant(() -> { if (hiveUp) shooter.SetShooterVelocity(velocity); }),
+                instant(() -> { if (hiveUp) shooter.SetShooterVelocity(velocity.getAsDouble()); }),
                 waitUntil(() -> !hiveUp || shooter.isAtSpeed()).raceWith(waitMs(SPIN_UP_TIMEOUT_MS)),
                 instant(() -> {
                     if (hiveUp) {
