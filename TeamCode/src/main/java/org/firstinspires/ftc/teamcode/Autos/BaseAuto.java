@@ -55,7 +55,6 @@ public abstract class BaseAuto extends OpMode {
     protected static final double DEFAULT_SHOOTER_VELOCITY = 1500;
     protected static final long SPIN_UP_TIMEOUT_MS = 1500;
     protected static final long FEED_MS = 5000;
-    protected static final double INTAKE_DOWN_POSITION = 0.55;
     protected static final long INTAKE_SETTLE_MS = 300;
     public static final double FIELD_CENTER = 70.75;
     protected abstract Pose startPos();
@@ -100,7 +99,7 @@ public abstract class BaseAuto extends OpMode {
     }
     protected Command intakeOn() {
         return instant(()-> {
-                intake.setIntakeServoL(INTAKE_DOWN_POSITION);
+                intake.intakeServoDown();   // IntakeConstants.intakeDown
                 intake.setMotorPower(1);
                 shooter.gateSetPower(-0.5);
                 intake.setIndexPower(1);
@@ -262,6 +261,7 @@ public abstract class BaseAuto extends OpMode {
         intake = new Intake(hardwareMap);
         intake.intakeServoUp();   // start with the intake up (IntakeConstants.intakeUp)
         flower =new Flower(hardwareMap);
+        flower.flowerServosUp();   // start with the flower up
         turret = new Turret(hardwareMap);   // turns the turret to face forward
         startPose = startPos();
         lastPose = startPose;   // the first driveTo starts from the start
@@ -291,6 +291,7 @@ public abstract class BaseAuto extends OpMode {
     }
     @Override
     public void start() {
+        intake.intakeServoDown();   // drop the intake as soon as the match starts (IntakeConstants.intakeDown)
         schedule(routine);
     }
 

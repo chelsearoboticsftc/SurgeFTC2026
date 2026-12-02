@@ -58,13 +58,15 @@ public class Intake {
     }
     public void intakeServoReset() {
         //intakeServoR.setPosition(0);
-        intakeServoL.setPosition(1);
+        intakeServoL.setPosition(intakeDown);   // toggleVar = true means "down"
         intakeToggleVar = true;
     }
     public void intakeServoUp() {
         intakeServoL.setPosition(intakeUp);
+        intakeToggleVar = false;   // keep intakeToggle() in step
     }
     public void intakeServoDown() {
         intakeServoL.setPosition(intakeDown);
+        intakeToggleVar = true;   // keep intakeToggle() in step
     }
 }
