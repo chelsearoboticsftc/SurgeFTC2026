@@ -21,17 +21,29 @@ public class BlueFarSixteenBall extends BaseAuto {
                 spinUp(),
                 shoot(),
                 driveTo(131.75, 132.75, 0), //1
+                intakeOn(),
                 driveTo(80.75, 97.75, 270), //2
+                intakeOff(),
                 driveTo(80.75, 18.75, 270), //3
                 spinUp(),
                 shoot(),
+                pause(500),
+                flowerDown(),
+                intakeOn(),
                 driveTo(94.75, 13.75, 270), //4
+                intakeOff(),
+                flowerUp(),
                 driveTo(124.75, 65.75, 270), //5
                 driveTo(125.75, 93.75, 0), //6
+                pause(500),
+                flowerDown(),
+                intakeOn(),
+                driveTo(129.75, 93.75, 0), //7
+                intakeOff(),
+                flowerUp(),
+                driveTo(110.75, 117.75, 0), //8
                 spinUp(),
                 shoot(),
-                driveTo(129.75, 93.75, 0), //7
-                driveTo(110.75, 117.75, 0), //8
                 driveTo(130.75, 46.75, 0) //9
                 );
     }
