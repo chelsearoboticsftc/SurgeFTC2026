@@ -45,14 +45,14 @@ public class BlueTeleOpFieldCentric extends OpMode {
         turret = new Turret(hardwareMap);
         indicator = new ShootIndicator(hardwareMap);
         intake.intakeServoUp();
+        flower.flowerServosUp();
     }
     @Override
     public void loop() {
         DrivePowers powers = ManualDrive.fieldCentric(
-                -gamepad1.left_stick_y,
-                - gamepad1.left_stick_x,
-                -
-                        gamepad1.right_stick_x,
+                gamepad1.left_stick_y,
+                gamepad1.left_stick_x,
+                -gamepad1.right_stick_x,
                 follower.pose().heading()
         );
 
@@ -96,7 +96,8 @@ public class BlueTeleOpFieldCentric extends OpMode {
 
         //Shooter controls
 
-        if(gamepad1.backWasPressed()){
+        //Intake up/down toggle
+        if(gamepad1.bWasPressed()){
             intake.intakeToggle();
         }
 //        if(gamepad1.xWasPressed()){

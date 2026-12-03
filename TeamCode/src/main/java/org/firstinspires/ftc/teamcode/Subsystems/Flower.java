@@ -24,20 +24,27 @@ public class Flower {
             FlowerConstants.flowerToggleVar = false;
         }
     }
+    //Puts both flower servos up (FlowerConstants.flowerUpR/L)
+    public void flowerServosUp() {
+        flowerServoR.setPosition(FlowerConstants.flowerUpR);
+        flowerServoL.setPosition(FlowerConstants.flowerUpL);
+        FlowerConstants.flowerToggleVar = false;   // false = up, so the next flowerToggle() goes down
+    }
     //Resets the flower servos to down
+    //(toggleVar = true means "down", so the next flowerToggle() goes up)
     public void resetFlowerR() {
-        flowerServoR.setPosition(FlowerConstants.flowerUpL);
-        FlowerConstants.flowerToggleVar = false;
+        flowerServoR.setPosition(FlowerConstants.flowerDownR);
+        FlowerConstants.flowerToggleVar = true;
     }
     public void resetFlowerL() {
-        flowerServoL.setPosition(FlowerConstants.flowerUpR);
-        FlowerConstants.flowerToggleVar2 = false;
+        flowerServoL.setPosition(FlowerConstants.flowerDownL);
+        FlowerConstants.flowerToggleVar2 = true;
     }
     public void resetBothFlower() {
-        flowerServoL.setPosition(FlowerConstants.flowerUpR);
-        FlowerConstants.flowerToggleVar2 = false;
-        flowerServoR.setPosition(FlowerConstants.flowerUpL);
-        FlowerConstants.flowerToggleVar = false;
+        flowerServoL.setPosition(FlowerConstants.flowerDownL);
+        FlowerConstants.flowerToggleVar2 = true;
+        flowerServoR.setPosition(FlowerConstants.flowerDownR);
+        FlowerConstants.flowerToggleVar = true;
     }
     public void rightFlowerPosSwap(double position) {
         flowerServoR.setPosition(position);

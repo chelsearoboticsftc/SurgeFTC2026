@@ -45,6 +45,7 @@ public class TeleOpFieldCentric extends OpMode {
         turret = new Turret(hardwareMap);
         indicator = new ShootIndicator(hardwareMap);
         intake.intakeServoUp();
+        flower.flowerServosUp();
     }
     @Override
     public void loop() {
@@ -95,7 +96,8 @@ public class TeleOpFieldCentric extends OpMode {
 
         //Shooter controls
 
-        if(gamepad1.backWasPressed()){
+        //Intake up/down toggle
+        if(gamepad1.bWasPressed()){
             intake.intakeToggle();
         }
 //        if(gamepad1.xWasPressed()){
