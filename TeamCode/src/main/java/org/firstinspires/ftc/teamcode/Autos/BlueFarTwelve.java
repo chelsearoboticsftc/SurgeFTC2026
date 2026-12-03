@@ -29,7 +29,7 @@ public class BlueFarTwelve extends BaseAuto {
                 intakeOff(),
                 spinUp(),
                 shootIfHiveUp(),
-                driveTo(81.7635, 16.0525, 90), //5
+                driveTo(84.3, 30.11, 90), //5
                 driveTo(93.9571, 17.5751, 270) //6
 //                driveTo(94.1108, 12.3267, 270), //7
 //                driveTo(129.6145, 26.8831, 270)
