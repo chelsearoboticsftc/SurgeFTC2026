@@ -49,17 +49,35 @@ public abstract class BaseAuto extends OpMode {
     private Pose lastPose;
     private int stepCount;
     private Command routine;
+    /** How the robot turns during a driveTo(). */
     protected enum HeadingStyle {
+        /** Turn smoothly from the old heading to the new one over the whole drive (the default). */
         LINEAR,
+        /** Turn to the new heading and keep facing that way for the whole drive. */
         CONSTANT,
+        /** Face the direction it's driving. Ignores the heading you pass in. */
         TANGENT
     }
     protected static final long SPIN_UP_TIMEOUT_MS = 3000;   // max wait for the flywheel before feeding anyway
     protected static final long FEED_MS = 5000;
     protected static final long INTAKE_SETTLE_MS = 300;
     public static final double FIELD_CENTER = 70.75;
+    /**
+     * Where the robot starts. Write it as {@code return pose(x, y, heading);} using Blue
+     * coordinates. The robot must be touching a wall.
+     */
     protected abstract Pose startPos();
+
+    /**
+     * The auto's plan: a list of steps that run one after another, top to bottom.
+     * Each step waits for the one before it to finish.
+     */
     protected abstract List<Command> steps();
+
+    /**
+     * false = Blue. A Red auto extends the Blue one and returns true here; every pose() and
+     * driveTo() is then flipped to the other side of the field automatically.
+     */
     protected boolean isRed() {return false;}
     private Limelight limelight;
     private boolean hiveUp = false;
@@ -98,6 +116,10 @@ public abstract class BaseAuto extends OpMode {
         return shooterTable.forCurrentGoal(turret, follower.pose(), alliance()).flywheelVelocity;
     }
 
+    /**
+     * A field position in Blue coordinates (inches, heading in degrees).
+     * Flipped automatically for Red autos. Use it in startPos().
+     */
     protected Pose pose(double x, double y, double headingDegrees) {
         PoseFactory factory = PoseFactory.degrees();
         if (isRed()) {
@@ -105,6 +127,11 @@ public abstract class BaseAuto extends OpMode {
         }
         return factory.of(x,y,headingDegrees);
     }
+    /**
+     * Lower the intake and start the intake and index motors to pick up POLLEN.
+     * Also runs the gate backwards a little so balls don't go into the shooter.
+     * Doesn't wait: the next step starts right away and the intake keeps running.
+     */
     protected Command intakeOn() {
         return instant(()-> {
                 intake.intakeServoDown();   // IntakeConstants.intakeDown
@@ -115,6 +142,7 @@ public abstract class BaseAuto extends OpMode {
             }
         );
     }
+    /** Stop the intake, index and gate motors. The intake stays down. */
     protected Command intakeOff() {
         return instant(()-> {
             intake.setMotorPower(0);
@@ -122,9 +150,14 @@ public abstract class BaseAuto extends OpMode {
             intake.setIndexPower(0);
         });
     }
+    /**
+     * Drive in a straight line to (x, y), turning smoothly to the heading on the way.
+     * Blue coordinates, heading in degrees. Waits until the robot gets there.
+     */
     protected Command driveTo(double x, double y, double headingDegrees) {
         return driveTo(x, y, headingDegrees, HeadingStyle.LINEAR);
     }
+    /** Same as driveTo(x, y, heading), but you choose how it turns (see HeadingStyle). */
     protected Command driveTo(double x, double y, double headingDegrees, HeadingStyle style) {
         Pose from = lastPose;
         Pose to = pose(x, y, headingDegrees);
@@ -151,6 +184,10 @@ public abstract class BaseAuto extends OpMode {
         }
         return follow(follower, leg);
     }
+    /**
+     * intakeOn(), then driveTo(x, y, heading), then a short pause so the last ball gets in.
+     * The intake is still running afterwards: call intakeOff() when you're done collecting.
+     */
     protected Command driveAndIntake(double x, double y, double headingDegrees) {
         return sequential(
             intakeOn(),
@@ -160,27 +197,51 @@ public abstract class BaseAuto extends OpMode {
     }
     // spinUp() / shoot() / shootIfHiveUp() with no number use shooterTable (shooterVelocity()).
     // Pass a number to use a fixed speed instead.
+
+    /**
+     * Start the shooter wheel spinning (speed from shooterTable) and move on right away.
+     * <p>
+     * You do NOT need this right before shoot(): shoot() already spins up and waits.
+     * Use it a step or two EARLIER, before a driveTo(), so the wheel is already fast
+     * when you arrive and shoot() doesn't have to wait as long.
+     * <p>
+     * But don't start it too early: a spinning wheel drains the battery the whole time,
+     * and a weaker battery means slower spin-ups and shorter shots later in the match.
+     * Aim to start it just early enough to be at speed when you get to the shooting spot
+     * (spin-up takes about a second or two; check the "Shooter target / actual" telemetry).
+     */
     protected Command spinUp() {
         return spinUp(this::shooterVelocity);
     }
+    /** Same as spinUp(), but at a fixed speed instead of the table's. */
     protected Command spinUp(double velocity) {
         return spinUp(() -> velocity);
     }
     private Command spinUp(DoubleSupplier velocity) {
         return instant(()-> shooter.SetShooterVelocity(velocity.getAsDouble()));
     }
+    /**
+     * Shoot everything we're holding. Does it all:
+     * spins up the wheel (speed from shooterTable for where we are),
+     * waits until it's at speed (at most SPIN_UP_TIMEOUT_MS),
+     * feeds for FEED_MS, then stops the feed and the wheel.
+     * <p>
+     * No spinUp() needed before it. The turret aims by itself the whole time.
+     */
     protected Command shoot() {
         return sequential(
             spinUp(),
             fire()
         );
     }
+    /** Same as shoot(), but at a fixed speed instead of the table's. */
     protected Command shoot(double velocity) {
         return sequential(
             spinUp(velocity),
             fire()
         );
     }
+    /** Wait this many milliseconds (1000 = 1 second) before the next step. */
     protected Command pause(long milliseconds) {
         return waitMs(milliseconds);
     }
@@ -193,6 +254,10 @@ public abstract class BaseAuto extends OpMode {
                 instant(()->shooter.SetShooterVelocity(0))
         );
     }
+    /**
+     * Run the gate, intake and index motors at this power (1 = feed balls into the shooter,
+     * 0 = stop). Doesn't spin up the shooter: usually you want shoot() instead.
+     */
     protected Command feed(double power) {
         return instant(() -> {
                 shooter.gateSetPower(power);
@@ -202,7 +267,11 @@ public abstract class BaseAuto extends OpMode {
         );
     }
     /**
-     * Looks for the tags of the CELL the turret is aiming at, for up to HIVE_SCAN_TIMEOUT_MS.
+     * Check whether the CELL we're aiming at is up (takes up to half a second).
+     * Nothing happens on its own: shootIfHiveUp() uses the answer. Most autos want
+     * shootIfHiveUp() instead, which already includes this check.
+     * <p>
+     * Details: looks for the tags of the CELL the turret is aiming at, for up to HIVE_SCAN_TIMEOUT_MS.
      * hiveUp = true if they're seen in FRAMES_REQUIRED new frames in a row, and the turret is
      * still aiming at the same CELL at the end.
      *
@@ -225,11 +294,15 @@ public abstract class BaseAuto extends OpMode {
         );
     }
 
-    /** Check the HIVE. If the CELL we're aiming at is up, shoot. If not, skip and let the next step run. */
+    /**
+     * Check the HIVE. If the CELL we're aiming at is up, shoot (like shoot()). If it's down,
+     * don't shoot and go straight to the next step. No spinUp() or checkHive() needed before it.
+     */
     protected Command shootIfHiveUp() {
         return shootIfHiveUp(this::shooterVelocity);
     }
 
+    /** Same as shootIfHiveUp(), but at a fixed speed instead of the table's. */
     protected Command shootIfHiveUp(double velocity) {
         return shootIfHiveUp(() -> velocity);
     }
@@ -266,7 +339,7 @@ public abstract class BaseAuto extends OpMode {
         });
     }
 
-    /** Lower both flower servos. */
+    /** Lower both flower servos. Doesn't wait for them to finish moving. */
     protected Command flowerDown() {
         return instant(() -> {
             flower.rightFlowerPosSwap(flowerDownR);
