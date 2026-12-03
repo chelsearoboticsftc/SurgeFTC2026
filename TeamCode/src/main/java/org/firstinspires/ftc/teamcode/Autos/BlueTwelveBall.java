@@ -21,10 +21,8 @@ public class BlueTwelveBall extends BaseAuto{
                 driveTo(130.75,122.3,0),
                 pause(3000),
                 driveTo(82.75, 118.75, 0),
-                
                 shootIfHiveUp(),
                 driveTo(82.75, 16.75, 270),
-
                 shoot(),
                 driveTo(94.75, 22.75, 270),
                 flowerDown(),
@@ -34,7 +32,6 @@ public class BlueTwelveBall extends BaseAuto{
                 driveTo(109.75, 22.75, 270),
                 intakeOff(),
                 flowerUp(),
-
                 shoot(),
                 driveTo(127.75, 19.75, 270)
         );
