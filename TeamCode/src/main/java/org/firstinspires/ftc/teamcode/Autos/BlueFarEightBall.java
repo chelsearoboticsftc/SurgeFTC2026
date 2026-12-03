@@ -24,13 +24,13 @@ import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 import java.util.Arrays;
 import java.util.List;
 
-/*    private final Pose start = poseFactory.of(85.75, 133.75, 90);
-    private final Pose path1 = poseFactory.of(85.75, 112.75, 90);
+/*  private final Pose start = poseFactory.of(85.75, 133.75, 90);
+    private final Pose path1 = poseFactory.of(85.75, 121.75, 90);
     private final Pose point2 = poseFactory.of(131.75, 112.75, 90);
     private final Pose point3 = poseFactory.of(132.3396, 132.3049, 90);
     private final Pose point4 = poseFactory.of(131.75, 112.75, 90);
     private final Pose point5 = poseFactory.of(109.75, 112.75, 90);
-    private final Pose point6 = poseFactory.of(110.75, 19.75, 270);
+    private final Pose point6 = poseFactory.of(115.75, 19.75, 270);
     private final Pose point7 = poseFactory.of(99.75, 16.75, 270);
     private final Pose point8 = poseFactory.of(128.75, 22.75, 270);*/
 @Autonomous
@@ -43,9 +43,9 @@ public class BlueFarEightBall extends BaseAuto {
     @Override
     protected List<Command> steps() {
         return Arrays.asList(
+                driveTo(85.75, 121.75, 90),
                 spinUp(),
                 shoot(),
-                driveTo(85.75, 112.75, 90),
                 driveTo(131.75, 112.75, 90),
                 intakeOn(),
                 //intake is down robot is outside the general dimensions
@@ -55,7 +55,7 @@ public class BlueFarEightBall extends BaseAuto {
                 intakeOff(),
                 driveTo(131.75, 112.75, 90),
                 driveTo(109.75, 112.75, 90),
-                driveTo(110.75, 19.75, 90),
+                driveTo(115.75, 19.75, 270),
                 driveTo(99.75, 16.75, 270),
                 spinUp(),
                 shoot(),
