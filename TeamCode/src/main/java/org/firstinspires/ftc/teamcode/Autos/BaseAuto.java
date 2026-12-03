@@ -54,7 +54,7 @@ public abstract class BaseAuto extends OpMode {
         CONSTANT,
         TANGENT
     }
-    protected static final long SPIN_UP_TIMEOUT_MS = 1500;
+    protected static final long SPIN_UP_TIMEOUT_MS = 3000;   // max wait for the flywheel before feeding anyway
     protected static final long FEED_MS = 5000;
     protected static final long INTAKE_SETTLE_MS = 300;
     public static final double FIELD_CENTER = 70.75;
@@ -344,6 +344,8 @@ public abstract class BaseAuto extends OpMode {
         telemetry.addData("Vision trim (deg)", "%.1f", Math.toDegrees(turret.getVisionTrimRad()));
         telemetry.addData("Goal tags seen", limelight.getAimTagCount());
         telemetry.addData("HIVE check: aimed CELL up", hiveUp);
+        telemetry.addData("Shooter target / actual", "%.0f / %.0f", shooter.getTargetVelocity(), shooter.getVelocity());
+        telemetry.addData("Shooter at speed", shooter.isAtSpeed());
         telemetry.update();
     }
 
