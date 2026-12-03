@@ -24,13 +24,14 @@ import java.util.List;
 /**
  * Shooter Table Calibration: find the best flywheel speed at each shooterTable distance.
  *
- * The robot sits on one of 4 test spots (one per table distance), facing the Blue wall
- * (heading 0), straight in line with the Blue far CELL. The turret aims by itself.
+ * The robot sits on a test spot facing the Blue wall (heading 0). The turret aims by itself.
  *
- * Tape the spots once. Robot center is 57.93 in. from the Blue wall, and the robot's
+ * Spot 1 = BlueFarSixteenBall's start pose (85.75, 132.75), about 48 in. from the far CELL.
+ * Spots 2-5 = the 4 shooterTable distances, straight toward the far wall from the far CELL.
+ * Tape them once. Their robot center is 57.93 in. from the Blue wall, and the robot's
  * far-wall edge is this far from the far wall:
- *   spot 1 (33 in.): 16 in.    spot 2 (40 in.): 9 in.
- *   spot 3 (46 in.):  3 in.    spot 4 (49 in.): touching the far wall
+ *   spot 2 (33 in.): 16 in.    spot 3 (40 in.): 9 in.
+ *   spot 4 (46 in.):  3 in.    spot 5 (49 in.): touching the far wall
  *
  * gamepad1:
  *   Y  = next spot (sets the robot pose; put the robot there first)
@@ -46,7 +47,6 @@ import java.util.List;
 public class ShooterTableCalibration extends OpMode {
 
     // ===== Test settings =====
-    private static final double[] SPOT_DISTANCES = {33, 40, 46, 49};   // = shooterTable DISTANCE_IN
     private static final double SPEED_STEP = 40;                        // X adds this
     private static final long SPIN_UP_TIMEOUT_MS = 3000;
     private static final long FEED_MS = 3000;                           // long enough for 4 balls
@@ -56,6 +56,17 @@ public class ShooterTableCalibration extends OpMode {
     private static final double GOAL_X = 141.5 - 57.93;
     private static final double GOAL_Y = 84.50;
     private static final Alliance ALLIANCE = Alliance.BLUE;
+    private static final Pose FAR_CELL = new Pose(GOAL_X, GOAL_Y);
+
+    // Robot center for each spot. Spot 1 = BlueFarSixteenBall's startPos(); the rest are
+    // straight out from the far CELL at the shooterTable distances (33, 40, 46, 49 in.).
+    private static final Pose[] SPOTS = {
+            new Pose(85.75, 132.75, 0),
+            new Pose(GOAL_X, GOAL_Y + 33, 0),
+            new Pose(GOAL_X, GOAL_Y + 40, 0),
+            new Pose(GOAL_X, GOAL_Y + 46, 0),
+            new Pose(GOAL_X, GOAL_Y + 49, 0),
+    };
 
     private Follower follower;
     private shooter shooter;
@@ -79,9 +90,9 @@ public class ShooterTableCalibration extends OpMode {
     private int volley = 0;
     private final List<String> log = new ArrayList<>();
 
-    /** Where the robot center goes for a spot: straight toward the far wall from the far CELL. */
-    private static Pose spotPose(int i) {
-        return new Pose(GOAL_X, GOAL_Y + SPOT_DISTANCES[i], 0);
+    /** Distance from a spot to the far CELL (turret axis to CELL, same as the match code). */
+    private static double spotDistance(int i) {
+        return Turret.distanceToTarget(SPOTS[i], FAR_CELL);
     }
 
     private double tableSpeed(double distance) {
@@ -101,14 +112,14 @@ public class ShooterTableCalibration extends OpMode {
 
         intake.intakeServoUp();
         flower.flowerServosUp();
-        follower.setPose(spotPose(spot));
+        follower.setPose(SPOTS[spot]);
         follower.update();
     }
 
     @Override
     public void init_loop() {
-        telemetry.addLine("Put the robot on spot 1, facing the Blue wall, then press PLAY.");
-        telemetry.addData("Spot 1 robot center", "x=%.2f y=%.2f", spotPose(0).x(), spotPose(0).y());
+        telemetry.addLine("Put the robot on BlueFarSixteenBall's start spot, facing the Blue wall, then press PLAY.");
+        telemetry.addData("Spot 1 robot center", "x=%.2f y=%.2f", SPOTS[0].x(), SPOTS[0].y());
         telemetry.update();
     }
 
@@ -135,13 +146,13 @@ public class ShooterTableCalibration extends OpMode {
         }
 
         double distance = Turret.distanceToTarget(robot, turret.pickGoal(robot, ALLIANCE));
-        double speed = tableSpeed(SPOT_DISTANCES[spot]) + speedAdded;
+        double speed = tableSpeed(spotDistance(spot)) + speedAdded;
 
         // ----- Buttons -----
         if (state == State.IDLE && gamepad1.yWasPressed()) {
-            spot = (spot + 1) % SPOT_DISTANCES.length;
+            spot = (spot + 1) % SPOTS.length;
             speedAdded = 0;
-            follower.setPose(spotPose(spot));
+            follower.setPose(SPOTS[spot]);
         }
         if (state == State.IDLE && gamepad1.xWasPressed()) {
             speedAdded += SPEED_STEP;
@@ -197,8 +208,8 @@ public class ShooterTableCalibration extends OpMode {
         shooter.gateUpdate();
 
         // ----- Telemetry -----
-        telemetry.addData("Spot", "%d of %d  (table distance %.0f in.)   Y = next spot",
-                spot + 1, SPOT_DISTANCES.length, SPOT_DISTANCES[spot]);
+        telemetry.addData("Spot", "%d of %d  (%.1f in. from the far CELL)   Y = next spot",
+                spot + 1, SPOTS.length, spotDistance(spot));
         telemetry.addData("Distance (pose)", "%.1f in.", distance);
         telemetry.addData("Speed", "%.0f  (table %+.0f)   X = +40",
                 speed, speedAdded);
