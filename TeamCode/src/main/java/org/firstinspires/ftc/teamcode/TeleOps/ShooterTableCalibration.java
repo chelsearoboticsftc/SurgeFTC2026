@@ -3,6 +3,7 @@ package org.firstinspires.ftc.teamcode.TeleOps;
 import com.pedropathing.follower.Follower;
 import com.pedropathing.math.Pose;
 import com.pedropathing.math.Velocity;
+import com.pedropathing.paths.Path;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
 import com.qualcomm.robotcore.eventloop.opmode.TeleOp;
 import com.qualcomm.robotcore.hardware.VoltageSensor;
@@ -21,6 +22,8 @@ import org.firstinspires.ftc.teamcode.pedro.Constants;
 import java.util.ArrayList;
 import java.util.List;
 
+import static com.pedropathing.api.Paths.line;
+
 /**
  * Shooter Table Calibration: find the best flywheel speed at each shooterTable distance.
  *
@@ -32,12 +35,14 @@ import java.util.List;
  *   spot 3: 40 in.   9 in. from the far wall
  *   spot 4: 33 in.   16 in. from the far wall
  * These are the shooterTable distances, straight out from the far CELL: robot center
- * 57.93 in. from the Blue wall. Tape them once.
+ * 57.93 in. from the Blue wall. Each move is a short sideways strafe toward the HIVE.
+ * Taping them lets you check the odometry: telemetry shows how far off the robot thinks it is.
  *
  * gamepad1:
- *   Y  = next spot (sets the robot pose; put the robot there first)
+ *   Y  = drive to the next spot (Pedro; stops after the last one). A cancels the drive.
  *   X  = speed +40 (starts at the table's speed for the spot; Y resets it)
  *   A  = shoot: spin up, wait until at speed, feed for FEED_MS, stop. A again cancels.
+ *   B  = the robot is exactly on this spot's tape: reset the pose to the spot
  *   left trigger = intake (reload), right trigger = intake reverse
  *
  * Each volley is written to the screen and to the robot log (tag "ShooterCal").
@@ -79,7 +84,7 @@ public class ShooterTableCalibration extends OpMode {
     private int spot = 0;
     private double speedAdded = 0;   // how much X has added to the table's speed
 
-    private enum State { IDLE, SPINNING_UP, FEEDING }
+    private enum State { IDLE, DRIVING, SPINNING_UP, FEEDING }
     private State state = State.IDLE;
     private final ElapsedTime timer = new ElapsedTime();
     private double shotSpeed = 0;
@@ -149,16 +154,24 @@ public class ShooterTableCalibration extends OpMode {
         double speed = tableSpeed(spotDistance(spot)) + speedAdded;
 
         // ----- Buttons -----
-        if (state == State.IDLE && gamepad1.yWasPressed()) {
-            spot = (spot + 1) % SPOTS.length;
+        if (state == State.IDLE && gamepad1.yWasPressed() && spot < SPOTS.length - 1) {
+            spot++;
             speedAdded = 0;
+            Path leg = line(robot, SPOTS[spot]).constant(SPOTS[spot]);   // keep facing the Blue wall
+            follower.follow(leg);
+            state = State.DRIVING;
+        }
+        if (state == State.IDLE && gamepad1.bWasPressed()) {
             follower.setPose(SPOTS[spot]);
         }
         if (state == State.IDLE && gamepad1.xWasPressed()) {
             speedAdded += SPEED_STEP;
         }
         if (gamepad1.aWasPressed()) {
-            if (state == State.IDLE) {
+            if (state == State.DRIVING) {
+                follower.hold(robot);   // stop where we are
+                state = State.IDLE;
+            } else if (state == State.IDLE) {
                 shotSpeed = speed;
                 shotDistance = distance;
                 batteryAtShot = battery.getVoltage();
@@ -171,8 +184,10 @@ public class ShooterTableCalibration extends OpMode {
             }
         }
 
-        // ----- Shooting -----
-        if (state == State.SPINNING_UP) {
+        // ----- Driving / shooting -----
+        if (state == State.DRIVING) {
+            if (!follower.isBusy()) state = State.IDLE;   // arrived (Pedro keeps holding the spot)
+        } else if (state == State.SPINNING_UP) {
             boolean ready = shooter.isAtSpeed();
             if (ready || timer.milliseconds() > SPIN_UP_TIMEOUT_MS) {
                 spinUpResult = ready
@@ -208,9 +223,12 @@ public class ShooterTableCalibration extends OpMode {
         shooter.gateUpdate();
 
         // ----- Telemetry -----
-        telemetry.addData("Spot", "%d of %d  (%.1f in. from the far CELL)   Y = next spot",
-                spot + 1, SPOTS.length, spotDistance(spot));
+        telemetry.addData("Spot", "%d of %d  (%.1f in. from the far CELL)   %s",
+                spot + 1, SPOTS.length, spotDistance(spot),
+                spot < SPOTS.length - 1 ? "Y = drive to next spot" : "last spot");
         telemetry.addData("Distance (pose)", "%.1f in.", distance);
+        telemetry.addData("Off the spot (pose)", "x %+.1f  y %+.1f in.   (B = on the tape, reset)",
+                robot.x() - SPOTS[spot].x(), robot.y() - SPOTS[spot].y());
         telemetry.addData("Speed", "%.0f  (table %+.0f)   X = +40",
                 speed, speedAdded);
         telemetry.addData("State", state == State.IDLE ? "ready   A = shoot" : state + "   A = cancel");
