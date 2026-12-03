@@ -21,9 +21,9 @@ public class BlueFarTwelve extends BaseAuto {
                 driveTo(102.75, 125.25, 90), //1,
                 pause(1000),
                 shoot(),
-                driveTo(131, 125.25, 90), //2
+                driveTo(133, 125.25, 90), //2
                 intakeOn(),
-                driveTo(131.25, 130.5, 90), //3
+                driveTo(133, 130.5, 90), //3
                 pause(1000),
                 driveTo(82.25, 122.5, 90), //4
                 intakeOff(),
