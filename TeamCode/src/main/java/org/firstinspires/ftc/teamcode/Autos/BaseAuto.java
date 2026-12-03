@@ -55,7 +55,7 @@ public abstract class BaseAuto extends OpMode {
         TANGENT
     }
     protected static final long SPIN_UP_TIMEOUT_MS = 3000;   // max wait for the flywheel before feeding anyway
-    protected static final long FEED_MS = 5000;
+    protected static final long FEED_MS = 3000;
     protected static final long INTAKE_SETTLE_MS = 300;
     public static final double FIELD_CENTER = 70.75;
     protected abstract Pose startPos();
@@ -65,8 +65,8 @@ public abstract class BaseAuto extends OpMode {
     private boolean hiveUp = false;
     private int checkedGoal = -1;   // the turret goal the last checkHive() looked at
 
-    protected static final int FRAMES_REQUIRED = 3;
-    protected static final long HIVE_SCAN_TIMEOUT_MS = 500;
+    protected static final int FRAMES_REQUIRED = 2;
+    protected static final long HIVE_SCAN_TIMEOUT_MS = 1000;
 
     // Tags of the CELL the turret is aiming at (goal 0 = audience-side CELL, 1 = far-side CELL).
     // Before the turret has picked a goal (-1), any tag on our HIVE counts (30-37 red, 38-45 blue).

@@ -18,11 +18,6 @@ import org.firstinspires.ftc.teamcode.utils.LookupTable;
  */
 public class shooterTable {
 
-    // =====================================
-    // TUNING DATA  (PLACEHOLDERS - replace with measured values)
-    // =====================================
-
-    // Distance to goal, inches. Must be strictly increasing, no duplicates.
     private static final double[] DISTANCE_IN = {
             33,
             40,
