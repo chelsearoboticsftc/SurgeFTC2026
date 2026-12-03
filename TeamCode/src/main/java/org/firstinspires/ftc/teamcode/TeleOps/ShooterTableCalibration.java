@@ -26,12 +26,14 @@ import java.util.List;
  *
  * The robot sits on a test spot facing the Blue wall (heading 0). The turret aims by itself.
  *
- * Spot 1 = BlueFarSixteenBall's start pose (85.75, 132.75), about 48 in. from the far CELL.
- * Spots 2-5 = the 4 shooterTable distances, straight toward the far wall from the far CELL.
- * Tape them once. Their robot center is 57.93 in. from the Blue wall, and the robot's
- * far-wall edge is this far from the far wall:
- *   spot 2 (33 in.): 16 in.    spot 3 (40 in.): 9 in.
- *   spot 4 (46 in.):  3 in.    spot 5 (49 in.): touching the far wall
+ * Spots go from farthest to closest, starting against the far wall:
+ *   spot 1: 49 in.   touching the far wall
+ *   spot 2: 48.3 in. BlueFarSixteenBall's start pose (85.75, 132.75)
+ *   spot 3: 46 in.   robot's far-wall edge 3 in. from the far wall
+ *   spot 4: 40 in.   9 in. from the far wall
+ *   spot 5: 33 in.   16 in. from the far wall
+ * Spots 1, 3, 4, 5 are the shooterTable distances, straight out from the far CELL: robot
+ * center 57.93 in. from the Blue wall. Tape them once.
  *
  * gamepad1:
  *   Y  = next spot (sets the robot pose; put the robot there first)
@@ -58,14 +60,14 @@ public class ShooterTableCalibration extends OpMode {
     private static final Alliance ALLIANCE = Alliance.BLUE;
     private static final Pose FAR_CELL = new Pose(GOAL_X, GOAL_Y);
 
-    // Robot center for each spot. Spot 1 = BlueFarSixteenBall's startPos(); the rest are
-    // straight out from the far CELL at the shooterTable distances (33, 40, 46, 49 in.).
+    // Robot center for each spot, farthest first. All but BlueFarSixteenBall's startPos() are
+    // straight out from the far CELL at the shooterTable distances (49, 46, 40, 33 in.).
     private static final Pose[] SPOTS = {
-            new Pose(85.75, 132.75, 0),
-            new Pose(GOAL_X, GOAL_Y + 33, 0),
-            new Pose(GOAL_X, GOAL_Y + 40, 0),
+            new Pose(GOAL_X, GOAL_Y + 49, 0),    // touching the far wall
+            new Pose(85.75, 132.75, 0),          // BlueFarSixteenBall start (~48.3 in.)
             new Pose(GOAL_X, GOAL_Y + 46, 0),
-            new Pose(GOAL_X, GOAL_Y + 49, 0),
+            new Pose(GOAL_X, GOAL_Y + 40, 0),
+            new Pose(GOAL_X, GOAL_Y + 33, 0),
     };
 
     private Follower follower;
@@ -118,7 +120,7 @@ public class ShooterTableCalibration extends OpMode {
 
     @Override
     public void init_loop() {
-        telemetry.addLine("Put the robot on BlueFarSixteenBall's start spot, facing the Blue wall, then press PLAY.");
+        telemetry.addLine("Put the robot against the far wall on spot 1, facing the Blue wall, then press PLAY.");
         telemetry.addData("Spot 1 robot center", "x=%.2f y=%.2f", SPOTS[0].x(), SPOTS[0].y());
         telemetry.update();
     }
