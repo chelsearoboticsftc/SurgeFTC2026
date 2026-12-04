@@ -83,6 +83,7 @@ public class BlueTeleOpFieldCentric extends OpMode {
             shooter.gateSetPower(0);
         }
         shooter.gateUpdate();
+        intake.update(flower.isDown());   // intake limp only when it's down and the flower is up
         if (gamepad2.left_bumper) {
             intake.setIndexPower(-1);
         }

@@ -4,8 +4,6 @@ import com.pedropathing.ivy.Command;
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 
-import java.util.Arrays;
-import java.util.List;
 /*    private final Pose start = poseFactory.of(88.75, 130.75, 90);
     private final Pose point1 = poseFactory.of(88.75, 124.75, 90);
     private final Pose point2Start = poseFactory.of(88.75, 124.75, 90);
@@ -24,8 +22,8 @@ public class BlueFarReload extends BaseAuto {
     }
 
     @Override
-    protected List<Command> steps() {
-        return Arrays.asList(
+    protected StepList steps() {
+        return super.steps().then(
                 spinUp(),
                 shoot(),
                 driveTo(88.75, 130.75, 90),

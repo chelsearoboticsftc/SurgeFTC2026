@@ -4,8 +4,6 @@ import com.pedropathing.ivy.Command;
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 
-import java.util.Arrays;
-import java.util.List;
 
 @Autonomous
 public class BlueFarSixteenBall extends BaseAuto {
@@ -16,8 +14,8 @@ public class BlueFarSixteenBall extends BaseAuto {
     }
 
     @Override
-    protected List<Command> steps() {
-        return Arrays.asList(
+    protected StepList steps() {
+        return super.steps().then(
                 spinUp(),
                 shoot(),
                 driveTo(131.75, 132.75, 0), //1

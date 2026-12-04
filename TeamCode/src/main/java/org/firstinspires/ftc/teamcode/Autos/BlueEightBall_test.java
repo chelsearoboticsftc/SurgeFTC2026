@@ -21,8 +21,6 @@ import static com.pedropathing.ivy.commands.Commands.waitMs;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 
-import java.util.Arrays;
-import java.util.List;
 
 public class BlueEightBall_test extends BaseAuto {
     @Override
@@ -31,8 +29,8 @@ protected Pose startPos() {
 }
 
     @Override
-    protected List<Command> steps() {
-        return Arrays.asList(
+    protected StepList steps() {
+        return super.steps().then(
                 spinUp(),
                 shoot(),
                 driveTo(85.75, 112.75, 90),

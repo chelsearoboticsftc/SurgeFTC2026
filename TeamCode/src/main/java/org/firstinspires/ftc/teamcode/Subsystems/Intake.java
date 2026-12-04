@@ -4,6 +4,7 @@ package org.firstinspires.ftc.teamcode.Subsystems;
 import com.qualcomm.robotcore.hardware.DcMotorEx;
 import com.qualcomm.robotcore.hardware.HardwareMap;
 import com.qualcomm.robotcore.hardware.Servo;
+import com.qualcomm.robotcore.hardware.ServoImplEx;
 
 
 public class Intake {
@@ -14,13 +15,17 @@ public class Intake {
     DcMotorEx intake;
     DcMotorEx index;
     //Servo intakeServoR;
-    Servo intakeServoL;
+    ServoImplEx intakeServoL;
 
     public double intakeUp = IntakeConstants.intakeUp;
     public double intakeDown = IntakeConstants.intakeDown;
     public double intakeUp2 = IntakeConstants.intakeUp2;
     public double intakeDown2 = IntakeConstants.intakeDown2;
-    public boolean intakeToggleVar = IntakeConstants.intakeToggleVar;
+    public boolean intakeToggleVar = IntakeConstants.intakeToggleVar;   // true = intake is down
+
+    // What update() last told the servo: true = PWM on (stiff), false = off (limp), null = not
+    // sure (a new position was just set, so update() sends it again).
+    private Boolean pwmOn = null;
 
     public Intake(HardwareMap hardwareMap) {
         this.intake = hardwareMap.get(DcMotorEx.class, "intakeMotor");
@@ -30,7 +35,7 @@ public class Intake {
         index.setZeroPowerBehavior(IntakeConstants.INDEX_ZERO_POWER_BEHAVIOR);
         index.setDirection(IntakeConstants.INDEX_DIRECTION);
         //this.intakeServoR = hardwareMap.get(Servo.class,"intakeServo2");
-        this.intakeServoL = hardwareMap.get(Servo.class,"intakeServo");
+        this.intakeServoL = hardwareMap.get(ServoImplEx.class,"intakeServo");
     }
 
     public void setMotorPower(double power) {
@@ -44,29 +49,59 @@ public class Intake {
     public void intakeToggle() {
         if (!intakeToggleVar) {
             //intakeServoR.setPosition(intakeDown);
-            intakeServoL.setPosition(intakeDown);
+            setServoPosition(intakeDown);
             intakeToggleVar = true;
         }
         else {
             //intakeServoR.setPosition(intakeUp);
-            intakeServoL.setPosition(intakeUp);
+            setServoPosition(intakeUp);
             intakeToggleVar = false;
         }
     }
     public void setIntakeServoL(double pos){
-        intakeServoL.setPosition(pos);
+        setServoPosition(pos);
     }
     public void intakeServoReset() {
         //intakeServoR.setPosition(0);
-        intakeServoL.setPosition(intakeDown);   // toggleVar = true means "down"
+        setServoPosition(intakeDown);   // toggleVar = true means "down"
         intakeToggleVar = true;
     }
     public void intakeServoUp() {
-        intakeServoL.setPosition(intakeUp);
+        setServoPosition(intakeUp);
         intakeToggleVar = false;   // keep intakeToggle() in step
     }
     public void intakeServoDown() {
-        intakeServoL.setPosition(intakeDown);
+        setServoPosition(intakeDown);
         intakeToggleVar = true;   // keep intakeToggle() in step
+    }
+
+    /** True while the intake is down. */
+    public boolean isDown() {
+        return intakeToggleVar;
+    }
+
+    /**
+     * Call every loop, like shooter.gateUpdate(), with whether the flower arm is down.
+     * The intake servo goes limp (PWM off) only when the intake is down and the flower is up,
+     * so it rests on the floor for the GARDEN. Any other time it's stiff (PWM on), e.g. at the
+     * FLOWER. It only talks to the servo when that changes.
+     */
+    public void update(boolean flowerDown) {
+        boolean wantOn = !(isDown() && !flowerDown);
+        if (pwmOn == null || pwmOn != wantOn) {
+            if (wantOn) {
+                intakeServoL.setPwmEnable();
+            } else {
+                intakeServoL.setPwmDisable();
+            }
+            pwmOn = wantOn;
+        }
+    }
+
+    // Every position change goes through here, so update() re-checks the PWM afterwards
+    // (setting a position may turn the PWM back on by itself).
+    private void setServoPosition(double pos) {
+        intakeServoL.setPosition(pos);
+        pwmOn = null;
     }
 }

@@ -114,10 +114,19 @@ public class Limelight {
     // TAG SCAN (used by the auto hive check)
     // =====================================
 
+    // For logging the scan: new frames looked at, how many had a wanted tag, and the tag IDs
+    // in the last frame (any tag, wanted or not).
+    private int scanFrames = 0;
+    private int scanFramesWithTag = 0;
+    private String lastFrameIds = "none";
+
     /** Clear the frame counter. Call before starting a new scan. */
     public void resetTagScan() {
         tagFrames = 0;
         lastFrameTimestamp = -1;
+        scanFrames = 0;
+        scanFramesWithTag = 0;
+        lastFrameIds = "none";
     }
 
     /**
@@ -136,18 +145,22 @@ public class Limelight {
                 lastFrameTimestamp = ts;
 
                 boolean saw = false;
+                StringBuilder ids = new StringBuilder();
 
                 if (result.isValid()) {
                     for (LLResultTypes.FiducialResult f : result.getFiducialResults()) {
                         int id = f.getFiducialId();
+                        ids.append(ids.length() == 0 ? "" : ",").append(id);
                         if (id >= minId && id <= maxId) {
                             saw = true;
-                            break;
                         }
                     }
                 }
 
                 tagFrames = saw ? tagFrames + 1 : 0;
+                scanFrames++;
+                if (saw) scanFramesWithTag++;
+                lastFrameIds = ids.length() == 0 ? "none" : ids.toString();
             }
         }
 
@@ -157,6 +170,12 @@ public class Limelight {
     /** True if the last scan has seen the tag in at least framesRequired frames in a row. */
     public boolean tagConfirmed(int framesRequired) {
         return tagFrames >= framesRequired;
+    }
+
+    /** What the last scan saw, for the log, e.g. "wanted tag in 2 of 14 frames (2 in a row), last frame IDs 39,40". */
+    public String tagScanSummary() {
+        return String.format("wanted tag in %d of %d frames (%d in a row), last frame IDs %s",
+                scanFramesWithTag, scanFrames, tagFrames, lastFrameIds);
     }
 
 
