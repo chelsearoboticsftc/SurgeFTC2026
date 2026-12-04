@@ -3,18 +3,16 @@ package org.firstinspires.ftc.teamcode.Autos;
 import com.pedropathing.ivy.Command;
 import com.pedropathing.math.Pose;
 
-import java.util.Arrays;
-import java.util.List;
 
 public class BlueTwelveBall extends BaseAuto{
     @Override
     protected Pose startPos() {
-        return pose (82.75, 133.75, 0);
+        return pose(82.75, 133.75, 0);
     }
 
     @Override
-    protected List<Command> steps() {
-        return Arrays.asList(
+    protected StepList steps() {
+        return super.steps().then(
 
                 shoot(),
                 intakeOn(),

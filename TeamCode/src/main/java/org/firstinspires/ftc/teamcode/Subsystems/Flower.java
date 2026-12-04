@@ -30,6 +30,16 @@ public class Flower {
         flowerServoL.setPosition(FlowerConstants.flowerUpL);
         FlowerConstants.flowerToggleVar = false;   // false = up, so the next flowerToggle() goes down
     }
+    //Puts both flower servos down (FlowerConstants.flowerDownR/L)
+    public void flowerServosDown() {
+        flowerServoR.setPosition(FlowerConstants.flowerDownR);
+        flowerServoL.setPosition(FlowerConstants.flowerDownL);
+        FlowerConstants.flowerToggleVar = true;    // true = down, so the next flowerToggle() goes up
+    }
+    //True while the flower arm is down (Intake.update() uses this)
+    public boolean isDown() {
+        return FlowerConstants.flowerToggleVar;
+    }
     //Resets the flower servos to down
     //(toggleVar = true means "down", so the next flowerToggle() goes up)
     public void resetFlowerR() {

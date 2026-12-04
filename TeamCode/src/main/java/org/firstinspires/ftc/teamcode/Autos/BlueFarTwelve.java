@@ -5,6 +5,7 @@ import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 @Autonomous
@@ -12,45 +13,43 @@ public class BlueFarTwelve extends BaseAuto {
     // 12 balls: 4 preloaded, 4 from the GARDEN, 4 from the audience-wall FLOWER.
     @Override
     protected Pose startPos() {
-        return pose(102.75, 133.25, 90);
+        return pose(102.75, 133.5, 90);         // touching the far wall
     }
 
     @Override
-    protected List<Command> steps() {
-        return Arrays.asList(
+    protected StepList steps() {
+        return super.steps().then(
                 spinUp(),
-                driveTo(102.75, 125.25, 90), //1,
+                driveTo(102.75, 125.25, 90),    //1
                 shoot(),
-                driveTo(133.5, 125.25, 90), //2
+                driveTo(132.5, 125.25, 90),     //2  GARDEN
                 intakeOn(),
-                driveTo(133.5, 130.5, 90), //3
+                driveTo(132.5, 130.5, 90),      //3
                 pause(2000),
                 intakeOff(),
                 spinUp(),
-                driveTo(82.25, 122.5, 90), //4
+                driveTo(132.5, 125.25, 90),     //3b back straight off the wall
+                driveTo(81.25, 122.5, 90),     //4  far shot spot
                 shootIfHiveUp(),
-                driveTo(82.25, 30, 90), //5
-                driveTo(94, 17.5, 270), //6  lined up in front of the audience-wall FLOWER
-                shoot(),   // insurance to make sure we don't have balls if previous shootIfHiveUp() didn't shoot
-                // Collect the 4 POLLEN at the FLOWER
+                driveTo(81.25, 30, 90),        //5  down the lane
+                driveTo(94, 30, 270),        //5  across to the FLOWER side, turning around
+                driveTo(94, 25, 270),        //6  in front of the FLOWER
+                shootIfHolding(),               //   empty the robot before collecting more
                 flowerDown(),
+                pause(1000),                     //   let the arm come down
                 intakeOn(),
-                driveTo(94, 12.25, 270), //7  push up to the FLOWER
-                pause(2000),                     // give the balls time to come in
+                driveTo(94, 16, 270),        //7  push up to the FLOWER
+                pause(2000),
                 intakeOff(),
-                spinUp(),                        // head start: the wheel spins up while we back out
-                driveTo(94, 23.75, 270),    //8  back away from the FLOWER
+                spinUp(),
+                driveTo(94, 25, 270),        //8  back away
                 flowerUp(),
-                shootIfHiveUp(),                 // balls 9-12 (skips if our CELL is down)
+                shootIfHiveUp());
+    }
 
-                // In case that was skipped (audience CELL down = far CELL up): go back and shoot there.
-                driveTo(82.25, 30, 90),        //9   turn around (reverse of leg 6)       TUNE
-                driveTo(82.25, 122.5, 90),  //10  far side, same spot as the 2nd shot  TUNE
-                shootIfHiveUp(),
-
-                // Park at the bottom (audience end) of the LOADING ZONE
-                driveTo(112, 112, 270),          //11  swing wide of the Blue foot bar      TUNE
-                driveTo(129.5, 27, 270)  //12  park                                 TUNE
-        );
+    @Override
+    protected List<Command> park() {
+        return Collections.singletonList(
+                driveToPark());                 //12 far end of the LOADING ZONE (we started on the far side)
     }
 }

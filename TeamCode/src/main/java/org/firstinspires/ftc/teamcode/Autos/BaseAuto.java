@@ -4,6 +4,8 @@ import com.pedropathing.api.Paths;
 import com.pedropathing.ivy.Command;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 import com.qualcomm.robotcore.eventloop.opmode.OpMode;
+import com.qualcomm.robotcore.util.ElapsedTime;
+import com.qualcomm.robotcore.util.RobotLog;
 import static com.pedropathing.api.Paths.*;
 import com.pedropathing.paths.Path;
 import org.firstinspires.ftc.teamcode.OpModeStorage;
@@ -22,16 +24,13 @@ import com.pedropathing.api.PoseFactory;
 import com.pedropathing.math.Pose;
 import com.pedropathing.ivy.Scheduler;
 import static com.pedropathing.ivy.Scheduler.schedule;
+import static com.pedropathing.ivy.commands.Commands.conditional;
 import static com.pedropathing.ivy.commands.Commands.instant;
 import static com.pedropathing.ivy.commands.Commands.waitMs;
 import static com.pedropathing.ivy.commands.Commands.waitUntil;
 import static com.pedropathing.ivy.groups.Groups.sequential;
 import static com.pedropathing.ivy.pedro.PedroCommands.follow;
 
-import static org.firstinspires.ftc.teamcode.Subsystems.FlowerConstants.flowerDownL;
-import static org.firstinspires.ftc.teamcode.Subsystems.FlowerConstants.flowerDownR;
-import static org.firstinspires.ftc.teamcode.Subsystems.FlowerConstants.flowerUpL;
-import static org.firstinspires.ftc.teamcode.Subsystems.FlowerConstants.flowerUpR;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -48,6 +47,18 @@ public abstract class BaseAuto extends OpMode {
     private Pose startPose;
     private Pose lastPose;
     private int stepCount;
+    private boolean baseStepsReached;   // set by BaseAuto's own steps(): proves every super.steps() was called
+
+    // Our best guess at whether the robot has balls in it: true at the start (preloads) and after
+    // intakeOn(), false after a shot feeds. Lets shootIfHiveUp()/shootIfHolding() skip an empty
+    // robot right away. It can't tell if the intake picked up fewer balls, or none.
+    private boolean holdingBalls = true;
+
+    // Timing: how long the auto has been running, and when each step in the plan finished.
+    private final ElapsedTime autoTimer = new ElapsedTime();
+    private final ElapsedTime shotTimer = new ElapsedTime();   // times the HIVE check, spin-up and feed
+    private int stepsDone = 0;
+    private final StringBuilder stepTimes = new StringBuilder();
     private Command routine;
     /** How the robot turns during a driveTo(). */
     protected enum HeadingStyle {
@@ -62,6 +73,12 @@ public abstract class BaseAuto extends OpMode {
     protected static final long FEED_MS = 1500;
     protected static final long INTAKE_SETTLE_MS = 300;
     public static final double FIELD_CENTER = 70.75;
+
+    // Parking spots in the Blue LOADING ZONE (x 129.77-140.77, y 24.07-46.76).
+    // Blue coordinates: Red autos are flipped to the Red LOADING ZONE automatically.
+    protected static final double PARK_X = 131;                // about 2.5 in. off the Blue wall
+    protected static final double PARK_Y_FAR_END = 43.75;      // TUNE: for autos that start on the far side
+    protected static final double PARK_Y_AUDIENCE_END = 27;    // TUNE: for autos that start on the audience side
     /**
      * Where the robot starts. Write it as {@code return pose(x, y, heading);} using Blue
      * coordinates. The robot must be touching a wall.
@@ -69,10 +86,60 @@ public abstract class BaseAuto extends OpMode {
     protected abstract Pose startPos();
 
     /**
-     * The auto's plan: a list of steps that run one after another, top to bottom.
-     * Each step waits for the one before it to finish.
+     * The auto's route: steps that run one after another, top to bottom.
+     * Each step waits for the one before it to finish. Every auto writes it the same way:
+     * <pre>
+     * protected StepList steps() {
+     *     return super.steps().then(
+     *             driveTo(...),
+     *             shoot());
+     * }
+     * </pre>
+     * super.steps() is the route of the auto you extend (empty if you extend BaseAuto), so a
+     * longer auto can extend a shorter one and only add its new steps.
+     * <p>
+     * Put the final parking moves in park() instead of here, so a longer auto can extend
+     * this one without parking in the middle.
      */
-    protected abstract List<Command> steps();
+    protected StepList steps() {
+        baseStepsReached = true;
+        return new StepList();
+    }
+
+    /**
+     * The steps that park the robot. They run after steps(), starting from wherever steps()
+     * ended. A longer auto that ends somewhere else overrides this with its own parking.
+     * BaseAuto's version does nothing.
+     */
+    protected List<Command> park() {
+        return new ArrayList<>();
+    }
+
+    /**
+     * Drive into the LOADING ZONE and park, keeping the robot's heading (no turning).
+     * It picks the end of the zone on the same side of the field the auto started on:
+     * a far-wall start parks at the far end, an audience-wall start at the audience end.
+     * Use it as the last step of park(), after any driveTo() needed to get around things:
+     * <pre>
+     * protected List&lt;Command&gt; park() {
+     *     return Arrays.asList(
+     *             driveTo(112, 112, 270),   // around the HIVE
+     *             driveToPark());
+     * }
+     * </pre>
+     */
+    protected Command driveToPark() {
+        double heading = Math.toDegrees(lastPose.heading());
+        if (isRed()) heading -= 180;   // back to Blue: driveTo() flips it again for Red
+        double y = startedOnFarSide() ? PARK_Y_FAR_END : PARK_Y_AUDIENCE_END;
+        return driveTo(PARK_X, y, heading);
+    }
+
+    /** True if this auto starts on the far side of the field (Blue far wall, or the Red mirror of it). */
+    protected boolean startedOnFarSide() {
+        double blueY = isRed() ? 2 * FIELD_CENTER - startPose.y() : startPose.y();
+        return blueY > FIELD_CENTER;
+    }
 
     /**
      * false = Blue. A Red auto extends the Blue one and returns true here; every pose() and
@@ -138,6 +205,7 @@ public abstract class BaseAuto extends OpMode {
                 intake.setMotorPower(1);
                 shooter.gateSetPower(-0.5);
                 intake.setIndexPower(1);
+                holdingBalls = true;
 
             }
         );
@@ -247,11 +315,15 @@ public abstract class BaseAuto extends OpMode {
     }
     private Command fire() {
         return sequential(
+                instant(() -> shotTimer.reset()),
                 waitUntil(shooter::isAtSpeed).raceWith(waitMs(SPIN_UP_TIMEOUT_MS)),
+                instant(this::logSpinUp),
                 feed(1),
                 waitMs(FEED_MS),
                 feed(0),
-                instant(()->shooter.SetShooterVelocity(0))
+                instant(()->shooter.SetShooterVelocity(0)),
+                instant(() -> holdingBalls = false),
+                instant(() -> logShot("shoot(): fed for %.1f s", FEED_MS / 1000.0))
         );
     }
     /**
@@ -286,17 +358,24 @@ public abstract class BaseAuto extends OpMode {
                     limelight.resetTagScan();
                     hiveUp = false;
                     checkedGoal = turret.getCurrentGoal();
+                    shotTimer.reset();
                 }),
                 waitUntil(() -> limelight.tagSeenInRange(hiveTagMin(), hiveTagMax(), FRAMES_REQUIRED))
                         .raceWith(waitMs(HIVE_SCAN_TIMEOUT_MS)),
-                instant(() -> hiveUp = limelight.tagConfirmed(FRAMES_REQUIRED)
-                        && turret.getCurrentGoal() == checkedGoal)
+                instant(() -> {
+                    hiveUp = limelight.tagConfirmed(FRAMES_REQUIRED)
+                            && turret.getCurrentGoal() == checkedGoal;
+                    logHiveCheck();
+                })
         );
     }
 
     /**
      * Check the HIVE. If the CELL we're aiming at is up, shoot (like shoot()). If it's down,
      * don't shoot and go straight to the next step. No spinUp() or checkHive() needed before it.
+     * <p>
+     * If the robot is empty (it already shot, and hasn't run intakeOn() since), it skips the
+     * whole thing right away, without checking the HIVE.
      */
     protected Command shootIfHiveUp() {
         return shootIfHiveUp(this::shooterVelocity);
@@ -308,15 +387,29 @@ public abstract class BaseAuto extends OpMode {
     }
 
     private Command shootIfHiveUp(DoubleSupplier velocity) {
+        return conditional(() -> holdingBalls, checkHiveAndShoot(velocity),
+                instant(() -> logShot("shootIfHiveUp(): skipped, the robot is empty")));
+    }
+
+    private Command checkHiveAndShoot(DoubleSupplier velocity) {
         return sequential(
                 checkHive(),
-                instant(() -> { if (hiveUp) shooter.SetShooterVelocity(velocity.getAsDouble()); }),
+                instant(() -> {
+                    if (hiveUp) {
+                        shooter.SetShooterVelocity(velocity.getAsDouble());
+                        shotTimer.reset();
+                    } else {
+                        logShot("shootIfHiveUp(): not shooting, our CELL doesn't look up");
+                    }
+                }),
                 waitUntil(() -> !hiveUp || shooter.isAtSpeed()).raceWith(waitMs(SPIN_UP_TIMEOUT_MS)),
                 instant(() -> {
                     if (hiveUp) {
+                        logSpinUp();
                         shooter.gateSetPower(1);
                         intake.setMotorPower(1);
                         intake.setIndexPower(1);
+                        shotTimer.reset();
                     }
                 }),
                 // Stop feeding early if the turret switches to the other CELL mid-feed.
@@ -326,25 +419,39 @@ public abstract class BaseAuto extends OpMode {
                         shooter.gateSetPower(0);
                         intake.setMotorPower(0);
                         intake.setIndexPower(0);
+                        holdingBalls = false;
+                        boolean switched = turret.getCurrentGoal() != checkedGoal;
+                        logShot("shootIfHiveUp(): fed for %.1f s%s", shotTimer.seconds(),
+                                switched ? " (stopped early: the turret switched to the other CELL)" : "");
                     }
                 }),
                 instant(() -> shooter.SetShooterVelocity(0))
         );
     }
-    /** Raise both flower servos. Sets the positions directly, so it works no matter where they were. */
+
+    /**
+     * Shoot (like shoot(), whatever the HIVE is doing), but only if the robot is holding balls.
+     * If it's empty (it already shot, and hasn't run intakeOn() since), skip right away.
+     * Use it to empty the robot before picking up more: no robot may hold more than 4 (G407).
+     */
+    protected Command shootIfHolding() {
+        return conditional(() -> holdingBalls, shoot(),
+                instant(() -> logShot("shootIfHolding(): skipped, the robot is empty")));
+    }
+    /**
+     * Raise both flower servos. Sets the positions directly, so it works no matter where they were.
+     * With the flower up, a lowered intake goes limp again (see Intake.update()).
+     */
     protected Command flowerUp() {
-        return instant(() -> {
-            flower.rightFlowerPosSwap(flowerUpR);
-            flower.leftFlowerPosSwap(flowerUpL);
-        });
+        return instant(() -> flower.flowerServosUp());
     }
 
-    /** Lower both flower servos. Doesn't wait for them to finish moving. */
+    /**
+     * Lower both flower servos. Doesn't wait for them to finish moving.
+     * While the flower is down, the intake stays stiff (see Intake.update()).
+     */
     protected Command flowerDown() {
-        return instant(() -> {
-            flower.rightFlowerPosSwap(flowerDownR);
-            flower.leftFlowerPosSwap(flowerDownL);
-        });
+        return instant(() -> flower.flowerServosDown());
     }
     @Override
     public void init() {
@@ -358,13 +465,83 @@ public abstract class BaseAuto extends OpMode {
         turret = new Turret(hardwareMap);   // turns the turret to face forward
         startPose = startPos();
         lastPose = startPose;   // the first driveTo starts from the start
-        List<Command> plan = steps();
+        List<Command> plan = buildPlan();
         stepCount = plan.size();
-        routine = sequential(plan.toArray(new Command[0]));
+        holdingBalls = true;   // the 4 preloads
+        routine = sequential(timed(plan).toArray(new Command[0]));
         follower.setPose(startPose);
         follower.update();
         limelight = new Limelight(hardwareMap, telemetry);   // constructor already sets pipeline 0
         limelight.start();
+    }
+    /**
+     * steps(), then park(). Stops the auto at INIT, with a message on the Driver Station,
+     * if steps() is missing or doesn't start with super.steps().
+     */
+    private List<Command> buildPlan() {
+        String name = getClass().getSimpleName();
+        baseStepsReached = false;
+        StepList plan = steps();
+        if (!baseStepsReached) {
+            throw new IllegalStateException(name + ": steps() must start with super.steps()"
+                    + " (in " + name + " or a class it extends)");
+        }
+        if (plan.isEmpty()) {
+            throw new IllegalStateException(name + " has no steps: write a steps() method");
+        }
+        plan.addAll(park());
+        return plan;
+    }
+    /**
+     * Each step, followed by a note of when it finished and where the robot was (shown in
+     * telemetry and the robot log, tag AutoTime).
+     */
+    private List<Command> timed(List<Command> plan) {
+        List<Command> out = new ArrayList<>();
+        for (Command step : plan) {
+            out.add(step);
+            out.add(instant(() -> {
+                stepsDone++;
+                double t = autoTimer.seconds();
+                stepTimes.append(stepTimes.length() == 0 ? "" : ", ").append(String.format("%.1f", t));
+                RobotLog.ii("AutoTime", "%s: step %d of %d done at %.1f s, robot at %s",
+                        getClass().getSimpleName(), stepsDone, stepCount, t, whereIsRobot());
+            }));
+        }
+        return out;
+    }
+
+    /** The robot's position from odometry, e.g. "x 82.3 y 122.4 heading 270" (field coordinates, degrees). */
+    private String whereIsRobot() {
+        Pose p = follower.pose();
+        double heading = Math.toDegrees(p.heading());
+        heading = ((heading % 360) + 360) % 360;   // 0-360
+        return String.format("x %.1f y %.1f heading %.0f", p.x(), p.y(), heading);
+    }
+
+    // ===== Shot logging (robot log, tag AutoShot) =====
+
+    private void logShot(String format, Object... args) {
+        RobotLog.ii("AutoShot", "%s at %.1f s: %s", getClass().getSimpleName(), autoTimer.seconds(),
+                String.format(format, args));
+    }
+
+    /** What the HIVE check decided, and why. */
+    private void logHiveCheck() {
+        int goal = turret.getCurrentGoal();
+        logShot("HIVE check: CELL %s after %.1f s. Aiming at goal %d (tags %d-%d): %s. "
+                        + "Turret on target %b, can reach %b, error %.0f deg, vision trim %.0f deg%s. Robot at %s",
+                hiveUp ? "UP" : "not up", shotTimer.seconds(), goal, hiveTagMin(), hiveTagMax(),
+                limelight.tagScanSummary(), turret.isOnTarget(), turret.isTargetReachable(),
+                Math.toDegrees(turret.getErrorRadians()), Math.toDegrees(turret.getVisionTrimRad()),
+                goal != checkedGoal ? ", switched CELL during the check" : "", whereIsRobot());
+    }
+
+    /** Whether the flywheel got to speed before feeding. */
+    private void logSpinUp() {
+        logShot("spin-up: %s after %.1f s (target %.0f, actual %.0f)",
+                shooter.isAtSpeed() ? "at speed" : "TIMED OUT, feeding anyway", shotTimer.seconds(),
+                shooter.getTargetVelocity(), shooter.getVelocity());
     }
     @Override
     public void init_loop() {
@@ -385,6 +562,8 @@ public abstract class BaseAuto extends OpMode {
     @Override
     public void start() {
         intake.intakeServoDown();   // drop the intake as soon as the match starts (IntakeConstants.intakeDown)
+        autoTimer.reset();
+        RobotLog.ii("AutoTime", "%s: started, robot at %s", getClass().getSimpleName(), whereIsRobot());
         schedule(routine);
     }
 
@@ -410,8 +589,12 @@ public abstract class BaseAuto extends OpMode {
         }
 
         shooter.gateUpdate();
+        intake.update(flower.isDown());   // intake limp only when it's down and the flower is up
         Scheduler.execute();
 
+        telemetry.addData("Time", "%.1f s", autoTimer.seconds());
+        telemetry.addData("Steps done", "%d of %d   (finished at: %s)", stepsDone, stepCount, stepTimes);
+        telemetry.addData("Holding balls (guess)", holdingBalls);
         telemetry.addData("Turret on target", turret.isOnTarget());
         telemetry.addData("Turret can reach goal", turret.isTargetReachable());
         telemetry.addData("Vision trim (deg)", "%.1f", Math.toDegrees(turret.getVisionTrimRad()));

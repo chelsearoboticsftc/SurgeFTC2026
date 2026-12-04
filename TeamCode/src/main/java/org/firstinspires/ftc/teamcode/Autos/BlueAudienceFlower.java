@@ -4,8 +4,6 @@ import com.pedropathing.ivy.Command;
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 
-import java.util.Arrays;
-import java.util.List;
 
 @Autonomous
 public class BlueAudienceFlower extends BaseAuto {
@@ -15,8 +13,8 @@ public class BlueAudienceFlower extends BaseAuto {
     }
 
     @Override
-    protected List<Command> steps() {
-        return Arrays.asList(
+    protected StepList steps() {
+        return super.steps().then(
                 pause(1000),
                 driveTo(81.75, 23.75, 270),
                 shoot(),
