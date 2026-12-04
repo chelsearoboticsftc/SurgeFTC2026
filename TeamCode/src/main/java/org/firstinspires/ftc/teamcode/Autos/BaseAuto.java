@@ -430,6 +430,56 @@ public abstract class BaseAuto extends OpMode {
     }
 
     /**
+     * Seconds after START when shootWhenHiveUp() stops waiting for our CELL to go up, so there's
+     * time left for the rest of the auto and parking. The default is 10.
+     * <p>
+     * Why a method and not a number: a longer auto that extends this one can't change a number
+     * written inside the parent's steps(). It can override a method, and the parent's steps()
+     * then use the new value. So an 8-ball auto built on a 4-ball one that waits less writes:
+     * <pre>
+     * protected double stopWaitingForHiveAt() { return 6; }
+     * </pre>
+     */
+    protected double stopWaitingForHiveAt() {
+        return 10;
+    }
+
+    /**
+     * Wait, aimed at our CELL, until it goes up (the HIVE tips), then shoot like shootIfHiveUp().
+     * Gives up at stopWaitingForHiveAt() seconds after START without shooting, so the auto can
+     * still park. Use it where our CELL starts down:
+     * <pre>
+     * driveTo(...),          // a normal shooting spot, 33-49 in. from the CELL (not under the HIVE)
+     * shootWhenHiveUp(),
+     * </pre>
+     * If the robot is empty it doesn't wait at all.
+     */
+    protected Command shootWhenHiveUp() {
+        return shootWhenHiveUp(stopWaitingForHiveAt());
+    }
+
+    /** Same as shootWhenHiveUp(), but gives up at this many seconds after START (a longer auto can't change it). */
+    protected Command shootWhenHiveUp(double giveUpAtSeconds) {
+        return sequential(
+                instant(() -> {
+                    limelight.resetTagScan();
+                    shotTimer.reset();
+                }),
+                // Watch every camera frame for our CELL's tags (they show only when it's up).
+                waitUntil(() -> !holdingBalls
+                        || limelight.tagSeenInRange(hiveTagMin(), hiveTagMax(), FRAMES_REQUIRED)
+                        || autoTimer.seconds() >= giveUpAtSeconds),
+                instant(() -> logShot("shootWhenHiveUp(): %s after waiting %.1f s",
+                        !holdingBalls ? "the robot is empty"
+                                : limelight.tagConfirmed(FRAMES_REQUIRED) ? "our CELL looks up, shooting"
+                                : String.format("gave up at %.0f s, not shooting", giveUpAtSeconds),
+                        shotTimer.seconds())),
+                conditional(() -> holdingBalls && limelight.tagConfirmed(FRAMES_REQUIRED),
+                        shootIfHiveUp(), instant(() -> { }))
+        );
+    }
+
+    /**
      * Shoot (like shoot(), whatever the HIVE is doing), but only if the robot is holding balls.
      * If it's empty (it already shot, and hasn't run intakeOn() since), skip right away.
      * Use it to empty the robot before picking up more: no robot may hold more than 4 (G407).
