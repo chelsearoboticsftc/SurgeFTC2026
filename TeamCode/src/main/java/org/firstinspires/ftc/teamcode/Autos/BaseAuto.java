@@ -59,7 +59,7 @@ public abstract class BaseAuto extends OpMode {
         TANGENT
     }
     protected static final long SPIN_UP_TIMEOUT_MS = 3000;   // max wait for the flywheel before feeding anyway
-    protected static final long FEED_MS = 3000;
+    protected static final long FEED_MS = 1500;
     protected static final long INTAKE_SETTLE_MS = 300;
     public static final double FIELD_CENTER = 70.75;
     /**
