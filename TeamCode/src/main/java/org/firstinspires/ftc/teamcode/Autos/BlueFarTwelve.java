@@ -29,7 +29,7 @@ public class BlueFarTwelve extends BaseAuto {
                 spinUp(),
                 driveTo(82.25, 122.5, 90), //4
                 shootIfHiveUp(),
-                driveTo(84.25, 30, 90), //5
+                driveTo(82.25, 30, 90), //5
                 driveTo(94, 17.5, 270), //6  lined up in front of the audience-wall FLOWER
                 shoot(),   // insurance to make sure we don't have balls if previous shootIfHiveUp() didn't shoot
                 // Collect the 4 POLLEN at the FLOWER
@@ -44,7 +44,7 @@ public class BlueFarTwelve extends BaseAuto {
                 shootIfHiveUp(),                 // balls 9-12 (skips if our CELL is down)
 
                 // In case that was skipped (audience CELL down = far CELL up): go back and shoot there.
-                driveTo(84.25, 30, 90),        //9   turn around (reverse of leg 6)       TUNE
+                driveTo(82.25, 30, 90),        //9   turn around (reverse of leg 6)       TUNE
                 driveTo(82.25, 122.5, 90),  //10  far side, same spot as the 2nd shot  TUNE
                 shootIfHiveUp(),
 
