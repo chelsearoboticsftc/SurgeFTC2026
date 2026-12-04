@@ -29,10 +29,10 @@ public class BlueFarTwelve extends BaseAuto {
                 intakeOff(),
                 spinUp(),
                 driveTo(132.5, 125.25, 90),     //3b back straight off the wall
-                driveTo(82.25, 122.5, 90),     //4  far shot spot; turns around on the way
+                driveTo(81.25, 122.5, 90),     //4  far shot spot
                 shootIfHiveUp(),
                 driveTo(81.25, 30, 90),        //5  down the lane
-                driveTo(81.25, 31, 270),        //5  turn in place
+                driveTo(94, 30, 270),        //5  across to the FLOWER side, turning around
                 driveTo(94, 25, 270),        //6  in front of the FLOWER
                 shootIfHolding(),               //   empty the robot before collecting more
                 flowerDown(),
