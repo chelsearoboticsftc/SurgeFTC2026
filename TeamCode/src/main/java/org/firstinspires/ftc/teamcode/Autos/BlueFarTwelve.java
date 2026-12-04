@@ -18,29 +18,29 @@ public class BlueFarTwelve extends BaseAuto {
     @Override
     protected List<Command> steps() {
         return Arrays.asList(
+                spinUp(),
                 driveTo(102.75, 125.25, 90), //1,
-                pause(1000),
                 shoot(),
-                driveTo(133, 125.25, 90), //2
+                driveTo(133.5, 125.25, 90), //2
                 intakeOn(),
-                driveTo(133, 130.5, 90), //3
-                pause(1000),
-                driveTo(82.25, 122.5, 90), //4
+                driveTo(133.5, 130.5, 90), //3
+                pause(2000),
                 intakeOff(),
                 spinUp(),
+                driveTo(82.25, 122.5, 90), //4
                 shootIfHiveUp(),
                 driveTo(84.25, 30, 90), //5
                 driveTo(94, 17.5, 270), //6  lined up in front of the audience-wall FLOWER
                 shoot(),   // insurance to make sure we don't have balls if previous shootIfHiveUp() didn't shoot
-                // Collect the 4 POLLEN at the FLOWER (same pattern as BlueAudienceFlower)
+                // Collect the 4 POLLEN at the FLOWER
                 flowerDown(),
                 intakeOn(),
                 driveTo(94, 12.25, 270), //7  push up to the FLOWER
                 pause(2000),                     // give the balls time to come in
+                intakeOff(),
                 spinUp(),                        // head start: the wheel spins up while we back out
                 driveTo(94, 23.75, 270),    //8  back away from the FLOWER
                 flowerUp(),
-                intakeOff(),
                 shootIfHiveUp(),                 // balls 9-12 (skips if our CELL is down)
 
                 // In case that was skipped (audience CELL down = far CELL up): go back and shoot there.
