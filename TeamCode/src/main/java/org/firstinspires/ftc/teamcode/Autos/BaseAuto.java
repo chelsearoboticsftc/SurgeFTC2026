@@ -439,7 +439,7 @@ public abstract class BaseAuto extends OpMode {
 
     /**
      * Seconds after START when shootWhenHiveUp() stops waiting for our CELL to go up, so there's
-     * time left for the rest of the auto and parking. The default is 10.
+     * time left for the rest of the auto and parking. The default is 20.
      * <p>
      * Why a method and not a number: a longer auto that extends this one can't change a number
      * written inside the parent's steps(). It can override a method, and the parent's steps()
@@ -449,7 +449,7 @@ public abstract class BaseAuto extends OpMode {
      * </pre>
      */
     protected double stopWaitingForHiveAt() {
-        return 10;
+        return 20;
     }
 
     /**
