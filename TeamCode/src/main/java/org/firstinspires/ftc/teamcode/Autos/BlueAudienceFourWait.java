@@ -17,7 +17,7 @@ public class BlueAudienceFourWait extends BaseAuto {
     @Override
     protected StepList steps() {
         return super.steps().then(
-                driveTo(78.75, 22, 270),
+                driveTo(78.75, 20, 270),
                 spinUp(),
                 shootWhenHiveUp()
         );
