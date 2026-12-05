@@ -74,9 +74,17 @@ public abstract class BaseAuto extends OpMode {
     protected static final long INTAKE_SETTLE_MS = 300;
     public static final double FIELD_CENTER = 70.75;
 
+    // Robot size, from the tracking point (the robot's center) to each edge, bumpers included.
+    // TUNE: not measured yet (16 x 16 in. robot assumed). Used by driveToPark().
+    protected static final double ROBOT_FRONT = 8;          // intake end
+    protected static final double ROBOT_BACK = 8;
+    protected static final double ROBOT_SIDE = 8;           // left and right
+    protected static final double INTAKE_REACH = 2.5;       // extra at the front with the intake down
+
     // Parking spots in the Blue LOADING ZONE (x 129.77-140.77, y 24.07-46.76).
     // Blue coordinates: Red autos are flipped to the Red LOADING ZONE automatically.
-    protected static final double PARK_X = 131;                // about 2.5 in. off the Blue wall
+    // x depends on which way the robot faces (see parkX()); y on where the auto started.
+    protected static final double PARK_WALL_GAP = 1;           // team rule: at least 1 in. off the wall
     protected static final double PARK_Y_FAR_END = 43.75;      // TUNE: for autos that start on the far side
     protected static final double PARK_Y_AUDIENCE_END = 27;    // TUNE: for autos that start on the audience side
     /**
@@ -124,7 +132,8 @@ public abstract class BaseAuto extends OpMode {
     }
 
     /**
-     * Drive into the LOADING ZONE and park, keeping the robot's heading (no turning).
+     * Drive into the LOADING ZONE and park, keeping the robot's heading (no turning). It stops
+     * far enough from the Blue wall for that heading that the lowered intake can't hit the wall.
      * It picks the end of the zone on the same side of the field the auto started on:
      * a far-wall start parks at the far end, an audience-wall start at the audience end.
      * Use it as the last step of park(), after any driveTo() needed to get around things:
@@ -140,7 +149,21 @@ public abstract class BaseAuto extends OpMode {
         double heading = Math.toDegrees(lastPose.heading());
         if (isRed()) heading -= 180;   // back to Blue: driveTo() flips it again for Red
         double y = startedOnFarSide() ? PARK_Y_FAR_END : PARK_Y_AUDIENCE_END;
-        return driveTo(PARK_X, y, heading);
+        return driveTo(parkX(heading), y, heading);
+    }
+
+    /**
+     * How far toward the Blue wall the robot's center can park, facing this way, so that no part
+     * of the robot (the lowered intake included) comes closer than PARK_WALL_GAP to the wall.
+     * Facing the wall (0) parks furthest out; side-on (90 or 270) parks closest.
+     */
+    protected double parkX(double headingDegrees) {
+        double h = Math.toRadians(headingDegrees);
+        double front = ROBOT_FRONT + INTAKE_REACH;
+        // how far the robot reaches toward the wall (+x) from its center at this heading
+        double reach = Math.max(front * Math.cos(h), -ROBOT_BACK * Math.cos(h))
+                + ROBOT_SIDE * Math.abs(Math.sin(h));
+        return 2 * FIELD_CENTER - PARK_WALL_GAP - reach;
     }
 
     /** True if this auto starts on the far side of the field (Blue far wall, or the Red mirror of it). */
