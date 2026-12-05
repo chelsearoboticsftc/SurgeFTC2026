@@ -28,10 +28,10 @@ public class shooterTable {
     // Flywheel target at each distance (ticks/sec or RPM, whatever your
     // shooter code uses). PLACEHOLDER values.
     private static final double[] FLYWHEEL_VELOCITY = {
-            1340,
-            1380,
-            1520,
-            1560
+            1290,
+            1330,
+            1470,
+            1510
 
     };
 

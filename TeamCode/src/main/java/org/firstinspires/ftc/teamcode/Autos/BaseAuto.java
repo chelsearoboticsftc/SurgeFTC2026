@@ -69,7 +69,7 @@ public abstract class BaseAuto extends OpMode {
         /** Face the direction it's driving. Ignores the heading you pass in. */
         TANGENT
     }
-    protected static final long SPIN_UP_TIMEOUT_MS = 3000;   // max wait for the flywheel before feeding anyway
+    protected static final long SPIN_UP_TIMEOUT_MS = 5000;   // max wait for the flywheel before feeding anyway
     protected static final long FEED_MS = 1500;
     protected static final long INTAKE_SETTLE_MS = 300;
     public static final double FIELD_CENTER = 70.75;
@@ -108,11 +108,19 @@ public abstract class BaseAuto extends OpMode {
 
     /**
      * The steps that park the robot. They run after steps(), starting from wherever steps()
-     * ended. A longer auto that ends somewhere else overrides this with its own parking.
-     * BaseAuto's version does nothing.
+     * ended. Written like steps(), but starting from a new, empty list, because a longer auto's
+     * parking replaces the parent's parking instead of adding to it:
+     * <pre>
+     * protected StepList park() {
+     *     return new StepList().then(
+     *             driveTo(112, 112, 270),   // around the HIVE
+     *             driveToPark());
+     * }
+     * </pre>
+     * One step or many, it's written the same way. BaseAuto's version does nothing.
      */
-    protected List<Command> park() {
-        return new ArrayList<>();
+    protected StepList park() {
+        return new StepList();
     }
 
     /**
@@ -121,8 +129,8 @@ public abstract class BaseAuto extends OpMode {
      * a far-wall start parks at the far end, an audience-wall start at the audience end.
      * Use it as the last step of park(), after any driveTo() needed to get around things:
      * <pre>
-     * protected List&lt;Command&gt; park() {
-     *     return Arrays.asList(
+     * protected StepList park() {
+     *     return new StepList().then(
      *             driveTo(112, 112, 270),   // around the HIVE
      *             driveToPark());
      * }

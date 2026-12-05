@@ -1,12 +1,8 @@
 package org.firstinspires.ftc.teamcode.Autos;
 
-import com.pedropathing.ivy.Command;
 import com.pedropathing.math.Pose;
 import com.qualcomm.robotcore.eventloop.opmode.Autonomous;
 
-import java.util.Arrays;
-import java.util.Collections;
-import java.util.List;
 
 @Autonomous
 public class BlueFarTwelve extends BaseAuto {
@@ -48,8 +44,8 @@ public class BlueFarTwelve extends BaseAuto {
     }
 
     @Override
-    protected List<Command> park() {
-        return Collections.singletonList(
+    protected StepList park() {
+        return new StepList().then(
                 driveToPark());                 //12 far end of the LOADING ZONE (we started on the far side)
     }
 }
