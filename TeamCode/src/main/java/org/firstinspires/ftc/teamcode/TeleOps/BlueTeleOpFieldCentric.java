@@ -12,6 +12,7 @@ import org.firstinspires.ftc.teamcode.Subsystems.ShootIndicator;
 import org.firstinspires.ftc.teamcode.Subsystems.Turret;
 import org.firstinspires.ftc.teamcode.Subsystems.TurretConstants;
 import org.firstinspires.ftc.teamcode.Subsystems.shooter;
+import org.firstinspires.ftc.teamcode.Subsystems.shooterConstants;
 import org.firstinspires.ftc.teamcode.Subsystems.shooterTable;
 import org.firstinspires.ftc.teamcode.pedro.Constants;
 import com.pedropathing.drivetrain.DrivePowers;
@@ -139,7 +140,7 @@ public class BlueTeleOpFieldCentric extends OpMode {
             shooter.SetShooterVelocity(-900);
         }
         else {
-            shooter.SetShooterVelocity(0);
+            shooter.SetShooterVelocity(shooterConstants.SHOOTER_IDLE_VELOCITY);   // idle, ready to spin up
         }
         turret.aimAtGoal(
                 robotPose,

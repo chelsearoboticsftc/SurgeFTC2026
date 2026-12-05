@@ -25,6 +25,10 @@ public class shooterConstants {
     public static double SHOOTER_MOTOR_POSITION_P = 5.0;
     public static final int SHOOTER_VELOCITY_CONSTANT = 1360;
 
+    // TeleOp: how fast the wheel keeps turning when nobody is holding the shoot trigger.
+    // Spinning up from here, instead of from a stop, draws less from the battery and is quicker.
+    public static final double SHOOTER_IDLE_VELOCITY = 900;
+
     // =====================================
     // GATE
     // =====================================

@@ -79,7 +79,7 @@ public abstract class BaseAuto extends OpMode {
     protected static final double ROBOT_FRONT = 8;          // intake end
     protected static final double ROBOT_BACK = 8;
     protected static final double ROBOT_SIDE = 8;           // left and right
-    protected static final double INTAKE_REACH = 2.5;       // extra at the front with the intake down
+    protected static final double INTAKE_REACH = 3.5;       // extra at the front with the intake down
 
     // Parking spots in the Blue LOADING ZONE (x 129.77-140.77, y 24.07-46.76).
     // Blue coordinates: Red autos are flipped to the Red LOADING ZONE automatically.
