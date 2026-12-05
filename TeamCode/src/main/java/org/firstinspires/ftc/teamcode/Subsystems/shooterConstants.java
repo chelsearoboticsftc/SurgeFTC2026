@@ -14,7 +14,7 @@ public class shooterConstants {
     public static final double SHOOTER_MOTOR_VELOCITY_TOLERANCE = 40;
     public static final DcMotor.ZeroPowerBehavior SHOOTER_MOTOR_ZERO_POWER_BEHAVIOR = DcMotor.ZeroPowerBehavior.FLOAT;
     public static final DcMotorSimple.Direction SHOOTER_MOTOR_DIRECTION = DcMotorSimple.Direction.FORWARD;
-    public static final double SHOOTER_MOTOR_VELOCITY_P = 4.0;
+    public static final double SHOOTER_MOTOR_VELOCITY_P = 4.5;
     public static final double SHOOTER_MOTOR_VELOCITY_I = 0.0;
     public static final double SHOOTER_MOTOR_VELOCITY_D = 0.0;
     public static final double SHOOTER_MOTOR_VELOCITY_F = 13.75;

@@ -85,9 +85,12 @@ public class Intake {
      * The intake servo goes limp (PWM off) only when the intake is down and the flower is up,
      * so it rests on the floor for the GARDEN. Any other time it's stiff (PWM on), e.g. at the
      * FLOWER. It only talks to the servo when that changes.
+     * <p>
+     * IntakeConstants.LIMP_INTAKE_WHEN_DOWN = false turns this off: the servo stays stiff all
+     * the time, like before 12-04.
      */
     public void update(boolean flowerDown) {
-        boolean wantOn = !(isDown() && !flowerDown);
+        boolean wantOn = !IntakeConstants.LIMP_INTAKE_WHEN_DOWN || !(isDown() && !flowerDown);
         if (pwmOn == null || pwmOn != wantOn) {
             if (wantOn) {
                 intakeServoL.setPwmEnable();

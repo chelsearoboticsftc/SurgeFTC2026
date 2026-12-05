@@ -16,4 +16,9 @@ public class IntakeConstants {
     public static final double intakeUp2 = 0.9;
     public static final double intakeDown2 = 0.15;
     public static boolean intakeToggleVar = false;
+
+    // A/B test switch for Intake.update():
+    //   true  = the intake goes limp (PWM off) when it's down and the flower is up (since 12-04)
+    //   false = the original behavior: the intake servo is always stiff (PWM always on)
+    public static final boolean LIMP_INTAKE_WHEN_DOWN = true;
 }
