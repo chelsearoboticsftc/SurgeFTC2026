@@ -25,13 +25,13 @@ public class BlueAudienceEightWait extends BlueAudienceFourWait {
                 flowerDown(),
                 pause(1000),                //   let the arm come down
                 intakeOn(),
-                driveTo(94, 16, 270),       //3  push up to the FLOWER
+                driveTo(94, 17, 270),       //3  push up to the FLOWER
                 pause(2000),                //   give the balls time to come in
-                intakeOff(),
                 spinUp(),                   //   in case shootIfHolding() just stopped the wheel
                 driveTo(94, 25, 270),       //4  back away
                 flowerUp(),
                 driveTo(110, 20, 0),        //5  back to the four-ball's shooting spot
+                intakeOff(),
                 shootIfHiveUp()             //   balls 5-8, if our CELL is still up
         );
     }

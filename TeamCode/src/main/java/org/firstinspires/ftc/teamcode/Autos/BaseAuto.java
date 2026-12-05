@@ -81,12 +81,15 @@ public abstract class BaseAuto extends OpMode {
     protected static final double ROBOT_SIDE = 8;           // left and right
     protected static final double INTAKE_REACH = 3.5;       // extra at the front with the intake down
 
-    // Parking spots in the Blue LOADING ZONE (x 129.77-140.77, y 24.07-46.76).
+    // Parking in the Blue LOADING ZONE (tape: x 129.77-140.77, y 24.07-46.76, 22.7 in. long).
     // Blue coordinates: Red autos are flipped to the Red LOADING ZONE automatically.
-    // x depends on which way the robot faces (see parkX()); y on where the auto started.
+    // x depends on which way the robot faces (see parkX()); y on where the auto started (parkY()).
+    protected static final double LOADING_ZONE_Y_MIN = 24.07;  // audience end of the zone
+    protected static final double LOADING_ZONE_Y_MAX = 46.76;  // far end of the zone
     protected static final double PARK_WALL_GAP = 1;           // team rule: at least 1 in. off the wall
-    protected static final double PARK_Y_FAR_END = 43.75;      // TUNE: for autos that start on the far side
-    protected static final double PARK_Y_AUDIENCE_END = 27;    // TUNE: for autos that start on the audience side
+    // TUNE: how far the robot's body goes into the zone. Partly in is enough for the points,
+    // and the rest of the zone is left for our alliance partner.
+    protected static final double PARK_DEPTH_IN_ZONE = 5;
     /**
      * Where the robot starts. Write it as {@code return pose(x, y, heading);} using Blue
      * coordinates. The robot must be touching a wall.
@@ -136,6 +139,7 @@ public abstract class BaseAuto extends OpMode {
      * far enough from the Blue wall for that heading that the lowered intake can't hit the wall.
      * It picks the end of the zone on the same side of the field the auto started on:
      * a far-wall start parks at the far end, an audience-wall start at the audience end.
+     * Only PARK_DEPTH_IN_ZONE of the robot goes into the zone, leaving room for our partner.
      * Use it as the last step of park(), after any driveTo() needed to get around things:
      * <pre>
      * protected StepList park() {
@@ -148,8 +152,7 @@ public abstract class BaseAuto extends OpMode {
     protected Command driveToPark() {
         double heading = Math.toDegrees(lastPose.heading());
         if (isRed()) heading -= 180;   // back to Blue: driveTo() flips it again for Red
-        double y = startedOnFarSide() ? PARK_Y_FAR_END : PARK_Y_AUDIENCE_END;
-        return driveTo(parkX(heading), y, heading);
+        return driveTo(parkX(heading), parkY(heading), heading);
     }
 
     /**
@@ -158,12 +161,31 @@ public abstract class BaseAuto extends OpMode {
      * Facing the wall (0) parks furthest out; side-on (90 or 270) parks closest.
      */
     protected double parkX(double headingDegrees) {
-        double h = Math.toRadians(headingDegrees);
-        double front = ROBOT_FRONT + INTAKE_REACH;
-        // how far the robot reaches toward the wall (+x) from its center at this heading
-        double reach = Math.max(front * Math.cos(h), -ROBOT_BACK * Math.cos(h))
-                + ROBOT_SIDE * Math.abs(Math.sin(h));
-        return 2 * FIELD_CENTER - PARK_WALL_GAP - reach;
+        return 2 * FIELD_CENTER - PARK_WALL_GAP - reach(headingDegrees, 0, true);
+    }
+
+    /**
+     * Where along the LOADING ZONE the robot's center parks, facing this way, so that only
+     * PARK_DEPTH_IN_ZONE of its body is inside the zone, at the end on the auto's start side.
+     */
+    protected double parkY(double headingDegrees) {
+        if (startedOnFarSide()) {
+            // far end: the body's audience-side edge is PARK_DEPTH_IN_ZONE inside the zone
+            return LOADING_ZONE_Y_MAX - PARK_DEPTH_IN_ZONE + reach(headingDegrees, 270, false);
+        }
+        // audience end: the body's far-side edge is PARK_DEPTH_IN_ZONE inside the zone
+        return LOADING_ZONE_Y_MIN + PARK_DEPTH_IN_ZONE - reach(headingDegrees, 90, false);
+    }
+
+    /**
+     * How far the robot reaches from its center toward a direction on the field (degrees,
+     * 0 = toward the Blue wall, 90 = toward the far wall), when it's facing headingDegrees.
+     * withIntake: count the lowered intake on the front.
+     */
+    private double reach(double headingDegrees, double directionDegrees, boolean withIntake) {
+        double a = Math.toRadians(headingDegrees - directionDegrees);
+        double front = ROBOT_FRONT + (withIntake ? INTAKE_REACH : 0);
+        return Math.max(front * Math.cos(a), -ROBOT_BACK * Math.cos(a)) + ROBOT_SIDE * Math.abs(Math.sin(a));
     }
 
     /** True if this auto starts on the far side of the field (Blue far wall, or the Red mirror of it). */
